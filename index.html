@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b1719">
-<meta name="description" content="Helsingin keskustan yleisölle avoimet maanalaiset tilat 3D-kuvana.">
+<meta name="description" content="Helsingin yleisölle avoimet maanalaiset tilat, metro ja tunnelit 3D-kuvana.">
 <title>Maanalainen Helsinki</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230b1719'/><path d='M5 12h22' stroke='%2390b3b5' stroke-width='2'/><rect x='8' y='18' width='16' height='6' rx='2' fill='%23ffd166'/></svg>">
 </head>
@@ -14,14 +14,15 @@
 
 <header id="otsikko">
   <h1>Maanalainen Helsinki</h1>
-  <p>Keskusta. Syvyydet on piirretty 2,5-kertaisina.</p>
+  <p id="mittakaava"></p>
 </header>
 <div id="tyokalut">
-  <button id="kaupunki" aria-pressed="true">Kaupunki</button>
+  <button id="alue">Keskusta</button>
+  <button id="kaupunki" aria-pressed="true">Talot</button>
   <button id="avaaLahteet">Lähteet</button>
 </div>
 
-<nav id="kohdelista" aria-label="Kohteet"></nav>
+<nav id="kohdelista" aria-label="Haku ja suodatus"><button id="avaaHaku">Hae</button></nav>
 
 <section id="kortti" hidden aria-live="polite"></section>
 
@@ -37,21 +38,30 @@
   </div>
 </div>
 
+<dialog id="haku">
+  <h2>Hae kohde</h2>
+  <input id="hakusana" type="search" placeholder="Nimi, esimerkiksi Hakaniemi" aria-label="Hae kohteen nimellä" autocomplete="off">
+  <ul id="tulokset"></ul>
+  <form method="dialog"><button>Sulje</button></form>
+</dialog>
+
 <dialog id="lahteet">
   <h2>Lähteet ja tarkkuus</h2>
   <h3>Aineistot</h3>
   <ul>
-    <li><strong>Helsingin kaupunki</strong>: rakennusten pohjat ja vuodet, metroasemien paikat, palvelukartan kohteet ja metron sisäänkäynnit. Data ja kartat © Helsingin kaupunki. <a href="https://creativecommons.org/licenses/by/4.0/deed.fi">CC BY 4.0</a>. Aineistoa on yksinkertaistettu.</li>
-    <li><strong>OpenStreetMap</strong>: rakennusten korkeudet, kadut, metroradat ja kävelyreitit. © <a href="https://www.openstreetmap.org/copyright">OpenStreetMapin tekijät</a>, ODbL. Haettu <a href="https://openfreemap.org">OpenFreeMapista</a>, © <a href="https://www.openmaptiles.org/">OpenMapTiles</a>.</li>
-    <li><strong>Wikipedia</strong>: syvyyksiä ja avausvuosia. <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.fi">CC BY-SA 4.0</a>. Artikkelit on linkitetty kohteiden kortteihin.</li>
+    <li><strong>Helsingin kaupunki</strong>: metron ja junan asemat, Kehäradan pintaosuudet, keskustan rakennusten pohjat ja vuodet sekä palvelukartan kohteet ja yleiset väestönsuojat. Data ja kartat © Helsingin kaupunki. <a href="https://creativecommons.org/licenses/by/4.0/deed.fi">CC BY 4.0</a>. Aineistoa on yksinkertaistettu.</li>
+    <li><strong>OpenStreetMap</strong>: metroradat, tunnelit, kävelyreitit, pysäköintihallit, rakennukset, tiet ja rannat. © <a href="https://www.openstreetmap.org/copyright">OpenStreetMapin tekijät</a>, ODbL. Haettu <a href="https://openfreemap.org">OpenFreeMapista</a>, © <a href="https://www.openmaptiles.org/">OpenMapTiles</a>.</li>
+    <li><strong>Länsimetro</strong>: <a href="https://www.lansimetro.fi/uutiset/kuinka-syvalla-ollaan/">asemien syvyydet</a> Lauttasaaresta Kivenlahteen.</li>
+    <li><strong>Wikipedia</strong>: muita syvyyksiä ja avausvuosia. <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.fi">CC BY-SA 4.0</a>. Artikkelit on linkitetty kohteiden kortteihin.</li>
+    <li>Yksittäisten kohteiden muut lähteet, kuten kaupungin ja Ylen uutiset, ovat niiden korteissa.</li>
   </ul>
   <h3>Tarkkaa</h3>
-  <p>Rakennusten pohjat, metron sisäänkäyntien paikat ja kohteiden vuodet lähteiden mukaan.</p>
+  <p>Kohteiden, ratojen ja sisäänkäyntien paikat kartalla sekä vuodet lähteiden mukaan.</p>
   <h3>Suuntaa-antavaa</h3>
-  <p>Maanalaisten tilojen muodot, käytävien leveydet, välitasot ja maanpinta, joka on piirretty tasaiseksi. Jos syvyyttä ei tiedetä, tila on piirretty kerrosjärjestyksen mukaan ja se lukee kortissa.</p>
+  <p>Maanalaisten tilojen muodot, käytävien leveydet ja välitasot. Ratojen syvyys asemien välillä on laskettu suoraan asemalta toiselle. Maanpinta on piirretty tasaiseksi. Pysäköintihallit ja muut yksittäiset kohteet ovat merkkejä, eivät todellisia muotoja. Jos syvyyttä ei tiedetä, se lukee kortissa.</p>
   <h3>Pois jätetty</h3>
-  <p>Huoltotunnelit ja suojien sisätilat eivät ole mukana.</p>
-  <p class="pieni">Helsingin 3D-kaupunkimallia ei saatu haettua, joten kaupunki on tehty rakennusten pohjista ja korkeuksista. Aineisto haettu 31.12.2026.</p>
+  <p>Huoltotunnelit, varikot ja suojien sisätilat eivät ole mukana. Yleiset väestönsuojat ovat vain pisteitä palvelukartan mukaan. Pysäköintihalleista mukana ovat ne, jotka OpenStreetMap merkitsee maanalaisiksi.</p>
+  <p class="pieni">Helsingin 3D-kaupunkimallia ei saatu haettua, joten kaupunki on tehty rakennusten pohjista ja korkeuksista. Keskustan ulkopuolella näkyvät vain isommat rakennukset. Aineisto haettu 31.12.2026.</p>
   <form method="dialog"><button>Sulje</button></form>
 </dialog>
 <script type="module" src="/src/main.js"></script>
