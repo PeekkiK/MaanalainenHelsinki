@@ -25,7 +25,8 @@ Vaiheesta 1: tarkista ensin, mitä aineistoa saa haettua, ja kerro suunnitelma e
 
 ## Lähteet
 
-OpenStreetMap, Helsingin 3D-kaupunkimalli, palvelukartta.
+OpenStreetMap, Helsingin 3D-kaupunkimalli, palvelukartta ja Wikipedia (omistaja lisäsi 31.12.2026).
+Jos syvyydellä ei ole alkuperäislähdettä, kerro se kohteen kortissa.
 Näytä lähteet ja lisenssit sivulla.
 Merkitse, mikä on tarkkaa ja mikä suuntaa-antavaa. Älä arvaa.
 

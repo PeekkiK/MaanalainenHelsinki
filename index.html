@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1719">
+<meta name="description" content="Helsingin keskustan yleisölle avoimet maanalaiset tilat 3D-kuvana.">
+<title>Maanalainen Helsinki</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230b1719'/><path d='M5 12h22' stroke='%2390b3b5' stroke-width='2'/><rect x='8' y='18' width='16' height='6' rx='2' fill='%23ffd166'/></svg>">
+</head>
+<body>
+<canvas id="nakyma" aria-label="Kolmiulotteinen kuva Helsingin keskustasta"></canvas>
+<div id="nimet" aria-hidden="true"></div>
+
+<header id="otsikko">
+  <h1>Maanalainen Helsinki</h1>
+  <p>Keskusta. Syvyydet on piirretty 2,5-kertaisina.</p>
+</header>
+<div id="tyokalut">
+  <button id="kaupunki" aria-pressed="true">Kaupunki</button>
+  <button id="avaaLahteet">Lähteet</button>
+</div>
+
+<nav id="kohdelista" aria-label="Kohteet"></nav>
+
+<section id="kortti" hidden aria-live="polite"></section>
+
+<div id="kavelytila" hidden>
+  <div class="ylapalkki">
+    <p><strong>Asematunneli</strong><br>Reitit OpenStreetMapista. Leveys ja ulkonäkö suuntaa-antavia.</p>
+    <button id="lopeta">Lopeta</button>
+  </div>
+  <p id="vihje">Katso ympärille vetämällä. Kävele nuolista.</p>
+  <div class="ohjaimet">
+    <button data-suunta="1" aria-label="Kävele eteenpäin">↑</button>
+    <button data-suunta="-1" aria-label="Kävele taaksepäin">↓</button>
+  </div>
+</div>
+
+<dialog id="lahteet">
+  <h2>Lähteet ja tarkkuus</h2>
+  <h3>Aineistot</h3>
+  <ul>
+    <li><strong>Helsingin kaupunki</strong>: rakennusten pohjat ja vuodet, metroasemien paikat, palvelukartan kohteet ja metron sisäänkäynnit. Data ja kartat © Helsingin kaupunki. <a href="https://creativecommons.org/licenses/by/4.0/deed.fi">CC BY 4.0</a>. Aineistoa on yksinkertaistettu.</li>
+    <li><strong>OpenStreetMap</strong>: rakennusten korkeudet, kadut, metroradat ja kävelyreitit. © <a href="https://www.openstreetmap.org/copyright">OpenStreetMapin tekijät</a>, ODbL. Haettu <a href="https://openfreemap.org">OpenFreeMapista</a>, © <a href="https://www.openmaptiles.org/">OpenMapTiles</a>.</li>
+    <li><strong>Wikipedia</strong>: syvyyksiä ja avausvuosia. <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.fi">CC BY-SA 4.0</a>. Artikkelit on linkitetty kohteiden kortteihin.</li>
+  </ul>
+  <h3>Tarkkaa</h3>
+  <p>Rakennusten pohjat, metron sisäänkäyntien paikat ja kohteiden vuodet lähteiden mukaan.</p>
+  <h3>Suuntaa-antavaa</h3>
+  <p>Maanalaisten tilojen muodot, käytävien leveydet, välitasot ja maanpinta, joka on piirretty tasaiseksi. Jos syvyyttä ei tiedetä, tila on piirretty kerrosjärjestyksen mukaan ja se lukee kortissa.</p>
+  <h3>Pois jätetty</h3>
+  <p>Huoltotunnelit ja suojien sisätilat eivät ole mukana.</p>
+  <p class="pieni">Helsingin 3D-kaupunkimallia ei saatu haettua, joten kaupunki on tehty rakennusten pohjista ja korkeuksista. Aineisto haettu 31.12.2026.</p>
+  <form method="dialog"><button>Sulje</button></form>
+</dialog>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
