@@ -43,8 +43,10 @@ dialog ul{padding-left:18px;display:grid;gap:8px}dialog form{margin-top:18px}dia
 .ylapalkki{position:fixed;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:calc(12px + env(safe-area-inset-top)) 12px 14px 16px;background:linear-gradient(#0b1719e6 60%,#0b171900);font-size:14px;pointer-events:none}
 .ylapalkki button{pointer-events:auto;flex:none}
 #vihje{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(190px + env(safe-area-inset-bottom));background:#0b1719d9;padding:8px 14px;border-radius:10px;font-size:15px;pointer-events:none;width:max-content;max-width:90vw}
-.ohjaimet{position:fixed;right:20px;bottom:calc(24px + env(safe-area-inset-bottom));display:grid;gap:10px}
-.ohjaimet button{width:72px;height:68px;font-size:28px;border-radius:16px;background:#13262ae0;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.ohjaimet{position:fixed;right:20px;bottom:calc(24px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(3,64px);gap:8px}
+.ohjaimet button:first-child{grid-column:2}
+.ohjaimet button:nth-child(2){grid-column:1}
+.ohjaimet button{width:64px;height:64px;font-size:28px;border-radius:16px;background:#13262ae0;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .virhe{position:fixed;inset:auto 16px 45% 16px;text-align:center}
 #avaaHaku{background:var(--valo);border-color:var(--valo);color:#1b1503}
 #haku{height:80dvh}
@@ -60,3 +62,9 @@ dialog ul{padding-left:18px;display:grid;gap:8px}dialog form{margin-top:18px}dia
 #kierto button{width:56px;height:56px;padding:0;font-size:26px;border-radius:16px;background:#13262ae6;touch-action:none}
 #kierto #kallista{width:auto;padding:0 14px;font-size:16px}
 #elevihje{position:fixed;left:16px;bottom:calc(150px + env(safe-area-inset-bottom));max-width:calc(100vw - 32px);font-size:14px;color:var(--himmea);background:#0b1719d9;padding:6px 10px;border-radius:10px;pointer-events:none}
+#avaaKeksitty{border-style:dashed;border-color:var(--valo)}
+#tyokalut button{justify-self:end}
+.leima{display:inline-block;margin:10px 0;padding:4px 10px;border:2px dashed var(--valo);border-radius:8px;color:var(--valo);font-weight:700}
+#keksitty p+p{margin-top:8px}
+.keksitty #paikkatieto{display:inline-block;margin-top:4px;padding:2px 8px;border:2px dashed var(--valo);border-radius:7px;color:var(--valo);font-weight:700}
+#paikka{font-size:17px}

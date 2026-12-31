@@ -296,7 +296,7 @@ function valitse(k) {
 }
 kortti.addEventListener('click', (e) => {
   if (e.target.closest('[data-sulje]')) { valitse(null); if (paluu) lenna(paluu.t, paluu.p.distanceTo(paluu.t), paluu.p.clone().sub(paluu.t).normalize()); paluu = null }
-  if (e.target.closest('[data-kavele]')) aloitaKavely()
+  if (e.target.closest('[data-kavele]')) tunneliin()
 })
 // Suodatus ja haku
 function vaihdaRyhma(r) {
@@ -353,22 +353,39 @@ addEventListener('pointerup', (e) => {
 })
 
 // Kävely
-let kavely = null, kavelyKohtaus = null
-function aloitaKavely() {
-  kavelyKohtaus ??= teeKavely(data)
-  kavely = kavelyKohtaus; kavely.aloita(); koko()
+let kavely = null, missa = ''
+const kavelyt = {}
+const naytaPaikka = (n) => { if (n !== missa) $('#paikka').textContent = missa = n }
+function aloitaKavely(laji, tee, nimi, tieto) {
+  kavely = kavelyt[laji] ??= tee(); kavely.aloita(); koko()
+  missa = ''; naytaPaikka(kavely.paikka?.() ?? nimi); $('#paikkatieto').textContent = tieto
+  $('#kavelytila').classList.toggle('keksitty', laji === 'keksitty')
   ohjain.enabled = false; kortti.hidden = true
-  for (const s of ['#otsikko', '#tyokalut', '#nimet', '#kierto']) $(s).hidden = true
-  $('#kavelytila').hidden = false; $('#vihje').hidden = false
+  for (const s of ['#otsikko', '#tyokalut', '#nimet', '#kierto', '#kohdelista']) $(s).hidden = true
+  $('#elevihje')?.remove(); $('#kavelytila').hidden = false; $('#vihje').hidden = false
 }
+const tunneliin = () => aloitaKavely('tunneli', () => teeKavely(data), 'Asematunneli', 'Reitit OpenStreetMapista. Leveys ja ulkonäkö suuntaa-antavia.')
 $('#lopeta').onclick = () => {
-  kavely.tila.eteen = kavely.tila.kaanto = 0; kavely = null; ohjain.enabled = true
+  const tunneli = kavely === kavelyt.tunneli
+  kavely.tila.eteen = kavely.tila.kaanto = 0; kavely = null; ohjain.enabled = true; likainen = 5
   for (const s of ['#tyokalut', '#nimet', '#kierto']) $(s).hidden = false
-  $('#kavelytila').hidden = true; valitse(kohteet.find((k) => k.kavely))
+  $('#kavelytila').hidden = true
+  if (tunneli) valitse(kohteet.find((k) => k.kavely)); else for (const s of ['#otsikko', '#kohdelista']) $(s).hidden = false
 }
-for (const b of document.querySelectorAll('[data-suunta]')) {
-  b.addEventListener('pointerdown', (e) => { b.setPointerCapture(e.pointerId); kavely.tila.eteen = +b.dataset.suunta; $('#vihje').hidden = true })
-  for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(t, () => { if (kavely) kavely.tila.eteen = 0 })
+$('#avaaKeksitty').onclick = () => { if (valittu) kortti.querySelector('[data-sulje]').click(); $('#keksitty').showModal() }
+$('#astu').onclick = async () => {
+  const n = $('#astu'); n.disabled = true; n.textContent = 'Louhitaan kalliota…'
+  try {
+    const { teeKeksitty } = await import('./keksitty.js')
+    await new Promise((r) => setTimeout(r, 60)) // Teksti ehtii näkyä ennen laskentaa.
+    aloitaKavely('keksitty', teeKeksitty, '', 'Keksitty paikka. Ei ole olemassa.'); $('#keksitty').close()
+  } catch (e) { console.error(e); n.textContent = 'Ei onnistunut. Yritä uudelleen'; n.disabled = false; return }
+  n.textContent = 'Astu sisään'; n.disabled = false
+}
+for (const b of document.querySelectorAll('[data-suunta],[data-kaanny]')) {
+  const [avain, arvo] = b.dataset.suunta ? ['eteen', +b.dataset.suunta] : ['kaanto', +b.dataset.kaanny]
+  b.addEventListener('pointerdown', (e) => { b.setPointerCapture(e.pointerId); kavely.tila[avain] = arvo; $('#vihje').hidden = true })
+  for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(t, () => { if (kavely) kavely.tila[avain] = 0 })
   b.addEventListener('contextmenu', (e) => e.preventDefault())
 }
 let veto = null
@@ -382,7 +399,7 @@ addEventListener('blur', () => { if (kavely) kavely.tila.eteen = kavely.tila.kaa
 
 function koko() {
   renderer.setSize(innerWidth, innerHeight, false)
-  for (const k of [kamera, kavelyKohtaus?.kamera]) if (k) { k.aspect = innerWidth / innerHeight; k.updateProjectionMatrix() }
+  for (const k of [kamera, kavely?.kamera]) if (k) { k.aspect = innerWidth / innerHeight; k.updateProjectionMatrix() }
 }
 addEventListener('resize', koko); koko()
 document.fonts?.ready.then(() => nimet.forEach((n) => { n.l = n.e.offsetWidth; likainen = 5 }))
@@ -390,7 +407,7 @@ document.fonts?.ready.then(() => nimet.forEach((n) => { n.l = n.e.offsetWidth; l
 let edellinen = performance.now(), hitaat = 0
 renderer.setAnimationLoop((nyt) => {
   const raaka = nyt - edellinen, dt = Math.min(0.05, raaka / 1000); edellinen = nyt
-  if (kavely) { kavely.askel(dt); renderer.render(kavely.kohtaus, kavely.kamera); return }
+  if (kavely) { kavely.askel(dt); if (kavely.paikka) naytaPaikka(kavely.paikka()); renderer.render(kavely.kohtaus, kavely.kamera); return }
   if (lento) {
     lento.t = Math.min(1, lento.t + dt / 0.9)
     const s = 1 - (1 - lento.t) ** 3
@@ -419,4 +436,4 @@ lataaKaupunki().catch((e) => {
   console.error(e); naytaAlue('keskusta')
   $('#mittakaava').insertAdjacentHTML('afterend', '<p>Koko kaupungin aineisto ei latautunut. Päivitä sivu.</p>')
 })
-if (import.meta.env.DEV) window.testi = { ohjain, kamera, renderer }
+if (import.meta.env.DEV) window.testi = { get kavely() { return kavely }, ohjain, kamera, renderer }

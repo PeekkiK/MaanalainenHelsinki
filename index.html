@@ -20,6 +20,7 @@
   <button id="alue">Keskusta</button>
   <button id="kaupunki" aria-pressed="true">Talot</button>
   <button id="avaaLahteet">Lähteet</button>
+  <button id="avaaKeksitty">Keksitty suoja</button>
 </div>
 
 <div id="kierto">
@@ -35,13 +36,15 @@
 
 <div id="kavelytila" hidden>
   <div class="ylapalkki">
-    <p><strong>Asematunneli</strong><br>Reitit OpenStreetMapista. Leveys ja ulkonäkö suuntaa-antavia.</p>
+    <p><strong id="paikka"></strong><br><span id="paikkatieto"></span></p>
     <button id="lopeta">Lopeta</button>
   </div>
-  <p id="vihje">Katso ympärille vetämällä. Kävele nuolista.</p>
+  <p id="vihje">Pidä nuolta pohjassa. Katso ympärille vetämällä.</p>
   <div class="ohjaimet">
     <button data-suunta="1" aria-label="Kävele eteenpäin">↑</button>
+    <button data-kaanny="1" aria-label="Käänny vasemmalle">←</button>
     <button data-suunta="-1" aria-label="Kävele taaksepäin">↓</button>
+    <button data-kaanny="-1" aria-label="Käänny oikealle">→</button>
   </div>
 </div>
 
@@ -49,6 +52,15 @@
   <h2>Hae kohde</h2>
   <input id="hakusana" type="search" placeholder="Nimi, esimerkiksi Hakaniemi" aria-label="Hae kohteen nimellä" autocomplete="off">
   <ul id="tulokset"></ul>
+  <form method="dialog"><button>Sulje</button></form>
+</dialog>
+
+<dialog id="keksitty">
+  <h2>Keksitty kalliosuoja</h2>
+  <p class="leima">Keksitty. Tätä paikkaa ei ole olemassa.</p>
+  <p>Kalliosuoja on mielikuvitusta alusta loppuun. Sen tilat, mitat ja reitit eivät perustu mihinkään oikeaan suojaan, eikä sillä ole paikkaa kartalla.</p>
+  <p>Sisällä on tähtisali, kirjasto, puutarha, lepoluola ja leikkiluola.</p>
+  <button class="paa" id="astu">Astu sisään</button>
   <form method="dialog"><button>Sulje</button></form>
 </dialog>
 
@@ -66,6 +78,8 @@
   <p>Kohteiden, ratojen ja sisäänkäyntien paikat kartalla sekä vuodet lähteiden mukaan.</p>
   <h3>Suuntaa-antavaa</h3>
   <p>Maanalaisten tilojen muodot, käytävien leveydet ja välitasot. Ratojen syvyys asemien välillä on laskettu suoraan asemalta toiselle. Maanpinta on piirretty tasaiseksi. Pysäköintihallit ja muut yksittäiset kohteet ovat merkkejä, eivät todellisia muotoja. Jos syvyyttä ei tiedetä, se lukee kortissa.</p>
+  <h3>Keksittyä</h3>
+  <p>”Keksitty suoja” on kokonaan mielikuvitusta. Sillä ei ole lähdettä, sijaintia eikä esikuvaa. Se ei kuulu karttaan.</p>
   <h3>Pois jätetty</h3>
   <p>Huoltotunnelit, varikot ja suojien sisätilat eivät ole mukana. Yleiset väestönsuojat ovat vain pisteitä palvelukartan mukaan. Pysäköintihalleista mukana ovat ne, jotka OpenStreetMap merkitsee maanalaisiksi.</p>
   <p class="pieni">Helsingin 3D-kaupunkimallia ei saatu haettua, joten kaupunki on tehty rakennusten pohjista ja korkeuksista. Keskustan ulkopuolella näkyvät vain isommat rakennukset. Aineisto haettu 31.12.2026.</p>

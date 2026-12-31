@@ -12,7 +12,7 @@ function kuvio(l, k, piirra, rx, ry) {
   return t
 }
 
-function kyltti(teksti) {
+export function kyltti(teksti) {
   const c = document.createElement('canvas'); c.width = 512; c.height = 128
   const x = c.getContext('2d')
   x.fillStyle = '#ffd166'; x.beginPath(); x.roundRect(0, 0, 512, 128, 20); x.fill()
@@ -71,24 +71,30 @@ export function teeKavely(data) {
   }
 
   const kamera = new THREE.PerspectiveCamera(72, 1, 0.05, 200)
-  kamera.rotation.order = 'YXZ'
-  const tila = { eteen: 0, kaanto: 0 }
   const vapaa = (x, y) => [[0.45, 0], [-0.45, 0], [0, 0.45], [0, -0.45]].every(([a, b]) => sisalla(x + a, y + b, alue))
   function aloita() {
     const p = pisteet.filter(([x, y]) => vapaa(x, y)).sort((a, b) => Math.hypot(a[0] - 14, a[1] - 66) - Math.hypot(b[0] - 14, b[1] - 66))[0]
     kamera.position.set(p[0], SILMA, -p[1]); kamera.rotation.set(0, Math.PI / 2, 0)
   }
+  return { kohtaus, kamera, aloita, ...kulkija(kamera, (x, z) => vapaa(x, -z)) }
+}
+
+// Yhteinen liikkuminen: vapaa(x, z) kertoo, mahtuuko kohtaan.
+export function kulkija(kamera, vapaa) {
+  kamera.rotation.order = 'YXZ'
+  const tila = { eteen: 0, kaanto: 0 }
   function katso(dx, dy) {
     kamera.rotation.y += dx * 0.005
     kamera.rotation.x = Math.max(-1.1, Math.min(1.1, kamera.rotation.x + dy * 0.004))
   }
   function askel(dt) {
-    kamera.rotation.y += tila.kaanto * dt * 1.8
+    kamera.rotation.y += tila.kaanto * dt * 1.5
     if (!tila.eteen) return
+    kamera.rotation.x *= Math.exp(-dt * 1.5) // Katse palaa kävellessä suoraan.
     const v = 3.2 * dt * tila.eteen, dx = -Math.sin(kamera.rotation.y) * v, dz = -Math.cos(kamera.rotation.y) * v
     const p = kamera.position
-    if (vapaa(p.x + dx, -p.z)) p.x += dx
-    if (vapaa(p.x, -(p.z + dz))) p.z += dz
+    if (vapaa(p.x + dx, p.z)) p.x += dx
+    if (vapaa(p.x, p.z + dz)) p.z += dz
   }
-  return { kohtaus, kamera, tila, aloita, katso, askel }
+  return { tila, katso, askel }
 }
