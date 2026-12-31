@@ -1,7 +1,9 @@
 :root{--kallio:#0b1719;--pinta:#13262a;--reuna:#2b464b;--teksti:#e8f1ef;--himmea:#9db8b8;--valo:#ffd166;color-scheme:dark}
 *{box-sizing:border-box;margin:0}
 [hidden]{display:none!important}
-html,body{height:100%;overflow:hidden;background:var(--kallio);color:var(--teksti);font:400 16px/1.45 'Archivo Variable',system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+body{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#kortti,dialog{user-select:text;-webkit-user-select:text}
+html,body{overscroll-behavior:none;height:100%;overflow:hidden;background:var(--kallio);color:var(--teksti);font:400 16px/1.45 'Archivo Variable',system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
 canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
 button{font:inherit;font-weight:600;color:var(--teksti);background:var(--pinta);border:1px solid var(--reuna);border-radius:10px;min-height:44px;padding:0 14px;cursor:pointer;touch-action:manipulation}
 button:focus-visible,a:focus-visible{outline:2px solid var(--valo);outline-offset:2px}
@@ -54,3 +56,7 @@ dialog ul{padding-left:18px;display:grid;gap:8px}dialog form{margin-top:18px}dia
 #tulokset small{display:block;color:var(--himmea);font-weight:400;font-size:14px}
 #tulokset p{color:var(--himmea);padding:12px 2px}
 .sisus.levea{grid-template-columns:1fr}
+#kierto{position:fixed;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));display:flex;gap:8px}
+#kierto button{width:56px;height:56px;padding:0;font-size:26px;border-radius:16px;background:#13262ae6;touch-action:none}
+#kierto #kallista{width:auto;padding:0 14px;font-size:16px}
+#elevihje{position:fixed;left:16px;bottom:calc(150px + env(safe-area-inset-bottom));max-width:calc(100vw - 32px);font-size:14px;color:var(--himmea);background:#0b1719d9;padding:6px 10px;border-radius:10px;pointer-events:none}

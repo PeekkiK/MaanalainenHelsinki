@@ -28,7 +28,9 @@ kohtaus.background = new THREE.Color('#0b1719')
 kohtaus.fog = new THREE.Fog('#0b1719', 900, 2300)
 const kamera = new THREE.PerspectiveCamera(42, 1, 5, 4000)
 const ohjain = new OrbitControls(kamera, renderer.domElement)
-Object.assign(ohjain, { enableDamping: true, dampingFactor: 0.08, maxDistance: 70000, minDistance: 90, maxPolarAngle: 1.5, zoomToCursor: false })
+Object.assign(ohjain, { enableDamping: true, dampingFactor: 0.09, rotateSpeed: 0.75, maxDistance: 70000, minDistance: 90, maxPolarAngle: 1.35, zoomToCursor: false, screenSpacePanning: false })
+// Yhden sormen siirto tehdään itse, jotta kartta pysyy sormen alla.
+ohjain.touches.ONE = null; ohjain.mouseButtons.LEFT = null
 
 // Kaupunki
 const kaupunki = new THREE.Group()
@@ -136,13 +138,13 @@ async function lataaKaupunki() {
     const joukko = kaikki.filter((k) => k.ryhma === r && r !== 'keskusta'); if (!joukko.length) continue
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(joukko.flatMap((k) => [k.p[0], -k.piirto, -k.p[1]]), 3))
     const suoja = r === 'suoja'
-    const o = new THREE.Points(g, new THREE.PointsMaterial({ color: suoja ? '#fff' : l.vari, map: suoja ? nelio : ympyra, size: (suoja ? 13 : 17) * renderer.getPixelRatio(), sizeAttenuation: false, transparent: true, depthWrite: false, fog: false })); o.renderOrder = 3; ryhmaan(r, o)
+    const o = new THREE.Points(g, new THREE.PointsMaterial({ color: suoja ? '#fff' : l.vari, map: suoja ? nelio : ympyra, size: (suoja ? 13 : 17), sizeAttenuation: false, transparent: true, depthWrite: false, fog: false })); o.renderOrder = 3; ryhmaan(r, o)
     const v = joukko.filter((k) => k.piirto && !k.pinta).flatMap((k) => [k.p[0], 0, -k.p[1], k.p[0], -k.piirto, -k.p[1]])
     if (v.length) { const s = viivat(v, l.vari, 0.45, alla); (ryhmaOliot[r] ??= []).push(s) }
   }
   teeNimet()
   for (const r of piilossa) for (const o of ryhmaOliot[r] ?? []) o.visible = false
-  varita()
+  varita(); likainen = 30
 }
 
 // Nimet
@@ -207,6 +209,60 @@ function naytaAlue(a) {
 $('#alue').onclick = () => naytaAlue(alue === 'kaupunki' ? 'keskusta' : 'kaupunki')
 renderer.domElement.addEventListener('pointerdown', () => { lento = null })
 
+// Ohjaus toimii kuin karttasovellus: yksi sormi siirtää, kaksi zoomaa ja kiertää.
+// Kallistus vaihtuu vain painikkeesta, joten sormella ei tarvitse hallita kolmea suuntaa.
+const PYSTY = new THREE.Vector3(0, 1, 0), kosketukset = new Map(), maa = new THREE.Plane(PYSTY, 0), maaSade = new THREE.Raycaster()
+let siirto = null, kiertokulma = null, kierto = 0, kiertoLoppuu = 0
+function maassa(x, y) {
+  maaSade.setFromCamera(new THREE.Vector2((x / innerWidth) * 2 - 1, 1 - (y / innerHeight) * 2), kamera)
+  return maaSade.ray.intersectPlane(maa, new THREE.Vector3())
+}
+function siirra(x, y) {
+  const a = maassa(siirto.x, siirto.y), b = maassa(x, y); siirto = { x, y }
+  if (!a || !b) return
+  const d = a.sub(b).clampLength(0, kamera.position.distanceTo(ohjain.target) * 0.25), t = ohjain.target
+  d.x = Math.max(-18000, Math.min(14500, t.x + d.x)) - t.x; d.z = Math.max(-18500, Math.min(7500, t.z + d.z)) - t.z
+  t.add(d); kamera.position.add(d); kamera.updateMatrixWorld()
+}
+function kierra(kulma) { kamera.position.sub(ohjain.target).applyAxisAngle(PYSTY, kulma).add(ohjain.target) }
+const sormikulma = () => { const [a, b] = [...kosketukset.values()]; return Math.atan2(b.y - a.y, b.x - a.x) }
+renderer.domElement.addEventListener('pointerdown', (e) => {
+  kosketukset.set(e.pointerId, { x: e.clientX, y: e.clientY })
+  siirto = kosketukset.size === 1 && e.button === 0 ? { x: e.clientX, y: e.clientY } : null
+  kiertokulma = kosketukset.size === 2 ? sormikulma() : null
+}, true)
+addEventListener('pointermove', (e) => {
+  const k = kosketukset.get(e.pointerId); if (!k || kavely) return
+  k.x = e.clientX; k.y = e.clientY
+  if (kosketukset.size === 2 && kiertokulma !== null) {
+    const uusi = sormikulma(), d = uusi - kiertokulma; kiertokulma = uusi
+    kierra(Math.atan2(Math.sin(d), Math.cos(d)))
+  } else if (siirto && kosketukset.size === 1) { siirra(e.clientX, e.clientY); $('#elevihje')?.remove() }
+}, true)
+for (const t of ['pointerup', 'pointercancel']) addEventListener(t, (e) => {
+  kosketukset.delete(e.pointerId); kiertokulma = null
+  // Kun toinen sormi nousee, jäljelle jäänyt jatkaa siirtoa ilman hyppäystä.
+  siirto = kosketukset.size === 1 ? { ...[...kosketukset.values()][0] } : null
+}, true)
+const KALLISTUKSET = [0.12, 0.76, 1.2]
+$('#kallista').onclick = () => {
+  const nyt = ohjain.getPolarAngle(), i = KALLISTUKSET.reduce((p, k, n) => (Math.abs(k - nyt) < Math.abs(KALLISTUKSET[p] - nyt) ? n : p), 0)
+  const uusi = KALLISTUKSET[(i + 1) % 3]
+  lenna(ohjain.target.clone(), ohjain.getDistance(), new THREE.Vector3().setFromSphericalCoords(1, uusi, ohjain.getAzimuthalAngle()))
+}
+for (const b of document.querySelectorAll('[data-kierto]')) {
+  const alku = () => { lento = null; kierto = +b.dataset.kierto; kiertoLoppuu = Infinity; paalla = performance.now(); $('#elevihje')?.remove() }
+  let paalla = 0
+  const loppu = () => { if (kiertoLoppuu === Infinity) kiertoLoppuu = Math.max(performance.now(), paalla + 450) }
+  b.addEventListener('pointerdown', (e) => { b.setPointerCapture(e.pointerId); alku() })
+  for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(t, loppu)
+  b.addEventListener('click', (e) => { if (e.detail === 0) { alku(); loppu() } })
+  b.addEventListener('contextmenu', (e) => e.preventDefault())
+}
+// Piirretään vain, kun jokin muuttuu. Säästää akkua ja pitää liikkeen sujuvana.
+let likainen = 30
+for (const t of ['pointerdown', 'pointerup', 'click', 'input', 'keydown', 'keyup', 'resize']) addEventListener(t, () => { likainen = 12 }, true)
+
 // Kortti
 const kortti = $('#kortti')
 let paluu = null
@@ -223,7 +279,7 @@ function valitse(k) {
   if (k && piilossa.has(k.ryhma)) vaihdaRyhma(k.ryhma)
   valittu = k; varita()
   $('#kohdelista').hidden = !!k; $('#otsikko').hidden = !!k; merkki.visible = !!k && !k.piste && !k.linjat && !k.alue && k.ryhma !== 'keskusta'; kortti.hidden = !k
-  if (!k) return
+  if (!k) { $('#kierto').style.bottom = ''; return }
   merkki.position.copy(paikka(k, 1)); merkki.material.color.set(k.vari)
   const syv = k.piste ? '' : k.syvyys ? rivi('Syvyys', k.syvyys, k.syvyysHuom) : rivi('Syvyys', 'Ei tiedossa', 'Piirretty arvioituun tasoon, suuntaa-antava.')
   kortti.style.setProperty('--v', k.vari)
@@ -233,6 +289,7 @@ function valitse(k) {
     <dl>${syv}${rivi('Rakennettu tai avattu', k.vuosi ?? 'Ei tiedossa', k.vuosiHuom)}${rivi('Pääseekö sinne', k.paasy)}${rivi('Muodon tarkkuus', k.muoto)}</dl></div>
     <p class="lahteet"><span>Lähteet:</span>${k.lahteet.map((l) => `<a href="${l.url}" target="_blank" rel="noopener">${l.nimi}</a>`).join('')}</p>`
   kortti.scrollTop = 0
+  $('#kierto').style.bottom = `${Math.min(kortti.offsetHeight, innerHeight * 0.6) + 12}px`; $('#elevihje')?.remove()
   const e = Math.max(260, (k.koko ?? 170) * (k.linjat ? 3.6 : 2.1))
   const s = kamera.position.clone().sub(ohjain.target).normalize(); s.y = Math.min(Math.max(s.y, 0.35), 0.75)
   lenna(paikka(k, liioittelu(e)).add(new THREE.Vector3(0, -e * 0.17, 0)), e, s.normalize())
@@ -301,12 +358,12 @@ function aloitaKavely() {
   kavelyKohtaus ??= teeKavely(data)
   kavely = kavelyKohtaus; kavely.aloita(); koko()
   ohjain.enabled = false; kortti.hidden = true
-  for (const s of ['#otsikko', '#tyokalut', '#nimet']) $(s).hidden = true
+  for (const s of ['#otsikko', '#tyokalut', '#nimet', '#kierto']) $(s).hidden = true
   $('#kavelytila').hidden = false; $('#vihje').hidden = false
 }
 $('#lopeta').onclick = () => {
   kavely.tila.eteen = kavely.tila.kaanto = 0; kavely = null; ohjain.enabled = true
-  for (const s of ['#tyokalut', '#nimet']) $(s).hidden = false
+  for (const s of ['#tyokalut', '#nimet', '#kierto']) $(s).hidden = false
   $('#kavelytila').hidden = true; valitse(kohteet.find((k) => k.kavely))
 }
 for (const b of document.querySelectorAll('[data-suunta]')) {
@@ -328,11 +385,11 @@ function koko() {
   for (const k of [kamera, kavelyKohtaus?.kamera]) if (k) { k.aspect = innerWidth / innerHeight; k.updateProjectionMatrix() }
 }
 addEventListener('resize', koko); koko()
-document.fonts?.ready.then(() => nimet.forEach((n) => { n.l = n.e.offsetWidth }))
+document.fonts?.ready.then(() => nimet.forEach((n) => { n.l = n.e.offsetWidth; likainen = 5 }))
 
-let edellinen = performance.now()
+let edellinen = performance.now(), hitaat = 0
 renderer.setAnimationLoop((nyt) => {
-  const dt = Math.min(0.05, (nyt - edellinen) / 1000); edellinen = nyt
+  const raaka = nyt - edellinen, dt = Math.min(0.05, raaka / 1000); edellinen = nyt
   if (kavely) { kavely.askel(dt); renderer.render(kavely.kohtaus, kavely.kamera); return }
   if (lento) {
     lento.t = Math.min(1, lento.t + dt / 0.9)
@@ -340,12 +397,19 @@ renderer.setAnimationLoop((nyt) => {
     kamera.position.lerpVectors(lento.a, lento.b, s); ohjain.target.lerpVectors(lento.c, lento.d, s)
     if (lento.t === 1) lento = null
   }
-  ohjain.update()
+  if (kierto) { if (nyt < kiertoLoppuu) kierra(kierto * dt * 1.15); else kierto = 0 }
+  const muuttui = ohjain.update()
+  if (!muuttui && !lento && !kierto && likainen <= 0) { hitaat = 0; return }
+  likainen--
+  // Jos puhelin ei pysy mukana, piirtotarkkuutta lasketaan portaittain.
+  if (muuttui && raaka > 26 && raaka < 250) hitaat++; else if (hitaat) hitaat -= 0.5
+  if (hitaat > 14 && renderer.getPixelRatio() > 1.1) { renderer.setPixelRatio(Math.max(1.1, renderer.getPixelRatio() - 0.4)); koko(); hitaat = 0 }
   const matka = kamera.position.distanceTo(ohjain.target), kerroin = liioittelu(matka)
   alla.scale.y = kerroin
   kamera.near = Math.max(2, matka * 0.02); kamera.far = matka * 4 + 3000; kamera.updateProjectionMatrix()
   kohtaus.fog.near = matka * 0.85; kohtaus.fog.far = matka * 2.1 + 300
-  if (kaupunkiViivat) kaupunkiViivat.material.opacity = matka > 9000 ? 0.07 : 0.15
+  // Kaukaa talot eivät erotu, joten niitä ei piirretä.
+  if (kaupunkiViivat) { kaupunkiViivat.visible = matka < 11000; kaupunkiViivat.material.opacity = matka > 6000 ? 0.09 : 0.15 }
   const teksti = `Syvyydet on piirretty ${kerroin < 3 ? '2,5' : Math.round(kerroin)}-kertaisina.`
   if (teksti !== mittateksti) $('#mittakaava').textContent = mittateksti = teksti
   renderer.render(kohtaus, kamera); paivitaNimet()
@@ -355,3 +419,4 @@ lataaKaupunki().catch((e) => {
   console.error(e); naytaAlue('keskusta')
   $('#mittakaava').insertAdjacentHTML('afterend', '<p>Koko kaupungin aineisto ei latautunut. Päivitä sivu.</p>')
 })
+if (import.meta.env.DEV) window.testi = { ohjain, kamera, renderer }
