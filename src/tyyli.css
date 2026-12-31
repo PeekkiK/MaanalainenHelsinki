@@ -68,3 +68,5 @@ dialog ul{padding-left:18px;display:grid;gap:8px}dialog form{margin-top:18px}dia
 #keksitty p+p{margin-top:8px}
 .keksitty #paikkatieto{display:inline-block;margin-top:4px;padding:2px 8px;border:2px dashed var(--valo);border-radius:7px;color:var(--valo);font-weight:700}
 #paikka{font-size:17px}
+dd ul{padding-left:18px}
+.reitti{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--v);margin-right:6px}

@@ -131,7 +131,16 @@ async function lataaKaupunki() {
   for (const k of uudet) {
     if (k.alue) hehku(k.id, [levy([parit(k.alue)], k.pinta ? 0 : -k.piirto, k.pinta ? 1.5 : 7)], k.vari, 0.16), k.koko = 240
     else if (k.linjat) { const l = k.linjat.map(kolmikot); hehku(k.id, l.map((x) => kaytava(x, 9, 5)), k.vari, 0.2); paksuViiva('tie', l, 2.5, 0.9); const b = ryhmat[k.id][0].geometry; b.computeBoundingBox(); k.koko = Math.max(b.boundingBox.max.x - b.boundingBox.min.x, b.boundingBox.max.z - b.boundingBox.min.z) }
-    else if (!k.piste) hehku(k.id, [new THREE.CylinderGeometry(16, 16, 4, 24).translate(k.p[0], -k.piirto, -k.p[1])], k.vari, 0.35)
+    else if (!k.piste) {
+      const l = (k.reitit?.luiskat ?? []).map(kolmikot)
+      hehku(k.id, [new THREE.CylinderGeometry(16, 16, 4, 24).translate(k.p[0], -k.piirto, -k.p[1]), ...l.map((x) => kaytava(x, 5, 3))], k.vari, 0.35)
+      if (l.length) paksuViiva('pysakointi', l, 2.5, 0.9)
+      if (k.reitit) {
+        // Kuva rajataan niin, että halli, luiskat ja kadun sisäänkäynnit mahtuvat siihen.
+        const r = new THREE.Box2().setFromPoints([k.p, ...l.flat(), ...k.reitit.pisteet.map((a) => a.p).filter(([x, y]) => Math.hypot(x - k.p[0], y - k.p[1]) < 400)].map(([x, y]) => new THREE.Vector2(x, y))), c = r.getCenter(new THREE.Vector2()), s = r.getSize(new THREE.Vector2())
+        k.katse = [c.x, c.y]; k.koko = Math.max(170, s.x, s.y)
+      }
+    }
   }
   // Pisteet ja syvyysviivat näkyvät myös kaukaa.
   for (const [r, l] of Object.entries(luokat)) {
@@ -162,6 +171,23 @@ function teeNimet() {
   for (const n of nimet) n.l = n.e.offsetWidth
 }
 teeNimet()
+// Valitun hallin sisäänajot ja kävelyreittien ovet kadun tasolla
+const reittipisteet = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ map: ympyra, vertexColors: true, size: 15, sizeAttenuation: false, transparent: true, depthWrite: false, depthTest: false, fog: false }))
+reittipisteet.renderOrder = 4; reittipisteet.visible = false; reittipisteet.frustumCulled = false; kohtaus.add(reittipisteet)
+const REITTIVARI = { ajo: '#ffd166', kavely: '#7ee0ff' }
+let reittinimet = []
+function naytaReitit(k) {
+  for (const n of reittinimet) n.e.remove()
+  const l = k?.reitit?.pisteet ?? []
+  reittinimet = l.map((a) => {
+    const e = document.createElement('span'); e.textContent = `${a.tyyppi === 'ajo' ? 'Autolla' : 'Kävellen'}: ${a.nimi}`; e.style.color = REITTIVARI[a.tyyppi]; e.style.visibility = 'hidden'; $('#nimet').append(e)
+    return { a, e, l: e.offsetWidth }
+  })
+  reittipisteet.visible = l.length > 0; if (!l.length) return
+  reittipisteet.geometry.dispose(); const g = reittipisteet.geometry = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.Float32BufferAttribute(l.flatMap((a) => [a.p[0], 0, -a.p[1]]), 3))
+  g.setAttribute('color', new THREE.Float32BufferAttribute(l.flatMap((a) => new THREE.Color(REITTIVARI[a.tyyppi]).toArray()), 3))
+}
 const apu = new THREE.Vector3()
 const paikka = (k, kerroin = alla.scale.y) => new THREE.Vector3(k.p[0], -k.piirto * kerroin, -k.p[1])
 function ruudulla(k) {
@@ -184,6 +210,14 @@ function paivitaNimet() {
     }
     n.e.style.visibility = nakyy ? 'visible' : 'hidden'
     if (nakyy) { varatut.push(r); n.e.style.transform = `translate(${x}px,${y}px)` }
+  }
+  for (const { a, e, l } of reittinimet) {
+    apu.set(a.p[0], 0, -a.p[1]).project(kamera)
+    const px = ((apu.x + 1) / 2) * innerWidth, py = ((1 - apu.y) / 2) * innerHeight, x = Math.max(6, Math.min(innerWidth - l - 6, px - l / 2))
+    // Nimi siirtyy pisteen alle, jos yläpuolella ei ole tilaa.
+    const y = apu.z < 1 && px > 0 && px < innerWidth && py > 0 && py < innerHeight ? [py - 29, py + 9].find((y) => !varatut.some((v) => x - 4 < v[2] && x + l + 4 > v[0] && y - 2 < v[3] && y + 20 > v[1])) : undefined
+    e.style.visibility = y === undefined ? 'hidden' : 'visible'
+    if (y !== undefined) { varatut.push([x - 4, y - 2, x + l + 4, y + 20]); e.style.transform = `translate(${x}px,${y}px)` }
   }
 }
 
@@ -267,6 +301,9 @@ for (const t of ['pointerdown', 'pointerup', 'click', 'input', 'keydown', 'keyup
 const kortti = $('#kortti')
 let paluu = null
 function rivi(otsikko, arvo, huom) { return `<div><dt>${otsikko}</dt><dd>${arvo}${huom ? `<small>${huom}</small>` : ''}</dd></div>` }
+function reittirivi(tyyppi, otsikko, l, huom) {
+  return rivi(`<i class="reitti" style="--v:${REITTIVARI[tyyppi]}"></i>${otsikko}`, l?.length ? `<ul>${l.map(([t]) => `<li>${t}</li>`).join('')}</ul>` : 'Ei tiedossa', huom ?? (l?.length ? '' : 'Reitille ei löytynyt lähdettä, joten sitä ei ole piirretty.'))
+}
 function varita() {
   for (const [id, l] of Object.entries(ryhmat)) for (const o of l) {
     const oma = valittu?.id === id
@@ -277,8 +314,8 @@ function varita() {
 function valitse(k) {
   if (k && !valittu) paluu = { p: kamera.position.clone(), t: ohjain.target.clone() }
   if (k && piilossa.has(k.ryhma)) vaihdaRyhma(k.ryhma)
-  valittu = k; varita()
-  $('#kohdelista').hidden = !!k; $('#otsikko').hidden = !!k; merkki.visible = !!k && !k.piste && !k.linjat && !k.alue && k.ryhma !== 'keskusta'; kortti.hidden = !k
+  valittu = k; varita(); naytaReitit(k)
+  $('#kohdelista').hidden = $('#tyokalut').hidden = !!k; $('#otsikko').hidden = !!k; merkki.visible = !!k && !k.piste && !k.linjat && !k.alue && k.ryhma !== 'keskusta'; kortti.hidden = !k
   if (!k) { $('#kierto').style.bottom = ''; return }
   merkki.position.copy(paikka(k, 1)); merkki.material.color.set(k.vari)
   const syv = k.piste ? '' : k.syvyys ? rivi('Syvyys', k.syvyys, k.syvyysHuom) : rivi('Syvyys', 'Ei tiedossa', 'Piirretty arvioituun tasoon, suuntaa-antava.')
@@ -286,13 +323,17 @@ function valitse(k) {
   kortti.innerHTML = `<header><div><h2>${k.nimi}</h2><p class="kaytto">${k.kaytto}</p></div><button data-sulje>Sulje</button></header>
     ${k.kavely ? '<button class="paa" data-kavele>Kävele tunnelissa</button>' : ''}
     <div class="sisus${k.piste || k.pinta ? ' levea' : ''}">${k.piste || k.pinta ? '' : `<div class="mitta" aria-hidden="true"><s></s><b class="${k.syvyysTila === 'lahde' ? '' : 'arvio'}" style="top:${(k.piirto / 50) * 100}%"></b><em>${k.syvyysTila === 'lahde' ? 'lähteestä' : k.syvyysTila === 'puuttuu' ? 'arvio' : 'epävarma'}</em></div>`}
-    <dl>${syv}${rivi('Rakennettu tai avattu', k.vuosi ?? 'Ei tiedossa', k.vuosiHuom)}${rivi('Pääseekö sinne', k.paasy)}${rivi('Muodon tarkkuus', k.muoto)}</dl></div>
+    <dl>${syv}${rivi('Rakennettu tai avattu', k.vuosi ?? 'Ei tiedossa', k.vuosiHuom)}${rivi('Pääseekö sinne', k.paasy)}${k.reitit ? reittirivi('ajo', 'Autolla', k.reitit.ajo, k.reitit.ajoHuom) + reittirivi('kavely', 'Kävellen', k.reitit.kavely, k.reitit.kavelyHuom) : ''}${rivi('Muodon tarkkuus', k.muoto)}</dl></div>
     <p class="lahteet"><span>Lähteet:</span>${k.lahteet.map((l) => `<a href="${l.url}" target="_blank" rel="noopener">${l.nimi}</a>`).join('')}</p>`
   kortti.scrollTop = 0
   $('#kierto').style.bottom = `${Math.min(kortti.offsetHeight, innerHeight * 0.6) + 12}px`; $('#elevihje')?.remove()
-  const e = Math.max(260, (k.koko ?? 170) * (k.linjat ? 3.6 : 2.1))
+  const e = Math.max(260, (k.koko ?? 170) * (k.linjat ? 3.6 : k.katse ? 3 : 2.1))
   const s = kamera.position.clone().sub(ohjain.target).normalize(); s.y = Math.min(Math.max(s.y, 0.35), 0.75)
-  lenna(paikka(k, liioittelu(e)).add(new THREE.Vector3(0, -e * 0.17, 0)), e, s.normalize())
+  const kohti = paikka(k, liioittelu(e)); if (k.katse) kohti.set(k.katse[0], 0, -k.katse[1])
+  s.normalize()
+  // Kortti peittää alaosan, joten kohde nostetaan näkyvän alueen keskelle.
+  if (k.katse) return lenna(kohti.addScaledVector(new THREE.Vector3(0, 1, 0).addScaledVector(s, -s.y).normalize(), -e * 0.2), e, s)
+  lenna(kohti.add(new THREE.Vector3(0, -e * 0.17, 0)), e, s.normalize())
 }
 kortti.addEventListener('click', (e) => {
   if (e.target.closest('[data-sulje]')) { valitse(null); if (paluu) lenna(paluu.t, paluu.p.distanceTo(paluu.t), paluu.p.clone().sub(paluu.t).normalize()); paluu = null }

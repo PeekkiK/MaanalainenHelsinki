@@ -1,5 +1,6 @@
 // Vaihe 2: koko kaupungin kohteet. Jokaisella arvolla on lähde. Puuttuvaa tietoa ei arvata.
 import { W, PK, OSM, KARTTA } from './kohteet.js'
+import { hallinReitit } from './pysakointireitit.js'
 
 export const ryhmat = {
   metro: { nimi: 'Metro', vari: '#ff7a2f' },
@@ -74,9 +75,14 @@ export function teeKohteet(d) {
   }
 
   const NIMET = { 'Stockmann Helsinki': 'Stockmannin pysäköinti', Finlandia: 'P-Finlandia', Kasarmitori: 'P-Kasarmitori', 'Triplaparkki sisäänkäynti Tornikuja': 'Triplaparkki', Veturiparkki: 'P-Veturi', 'Aimo Park Vallila': 'P-Vallila', 'REDI-Parkki': 'Redin pysäköinti', 'Kauppakeskus Ristikko parkkihalli': 'Ristikon pysäköinti' }
-  for (const [n, p] of Object.entries(d.pysakointi)) lisaa('pysakointi', {
-    id: 'p-' + n, nimi: NIMET[n] ?? n, lyhyt: NIMET[n] ?? n, kaytto: 'Pysäköintihalli', p, paasy: 'Merkitty pysäköintihalliksi. Tarkista ehdot ja aukiolo hallin ylläpitäjältä.', muoto: MERKKI, lahteet: [OSM, PK],
-  })
+  for (const [n, p] of Object.entries(d.pysakointi)) {
+    const reitit = hallinReitit(n)
+    lisaa('pysakointi', {
+      id: 'p-' + n, nimi: NIMET[n] ?? n, lyhyt: NIMET[n] ?? n, kaytto: 'Pysäköintihalli', p, reitit,
+      paasy: reitit.paasy ?? 'Kyllä, asiakkaille. Tarkista hinta ja aukiolo ylläpitäjältä.',
+      muoto: MERKKI + (reitit.luiskat.length ? ' Ajoluiskan linja on OpenStreetMapista, mutta sen syvyys ja leveys ovat suuntaa-antavia.' : ''), lahteet: [...reitit.l, OSM, KARTTA],
+    })
+  }
 
   lisaa('kulttuuri', { id: 'k-temppeliaukio', nimi: 'Temppeliaukion kirkko', lyhyt: 'Temppeliaukion kirkko', kaytto: 'Kirkko, louhittu kallioon', vuosi: '1969', p: d.paikat.temppeliaukio, piirto: 5,
     paasy: 'Kyllä, aukioloaikoina. Nähtävyyskäynti on aikuisille maksullinen.', muoto: MERKKI, lahteet: [W('Temppeliaukio Church', 'Temppeliaukio_Church'), ESITE, PK] })
