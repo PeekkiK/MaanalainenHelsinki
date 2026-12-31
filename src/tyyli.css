@@ -70,3 +70,20 @@ dialog ul{padding-left:18px;display:grid;gap:8px}dialog form{margin-top:18px}dia
 #paikka{font-size:17px}
 dd ul{padding-left:18px}
 .reitti{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--v);margin-right:6px}
+#kadunnimet span,.mina{position:fixed;left:0;top:0;white-space:nowrap;pointer-events:none;text-shadow:0 0 4px var(--kallio),0 0 4px var(--kallio),0 1px 2px var(--kallio)}
+#kadunnimet span{font-size:12px;font-weight:550}
+#kadunnimet .mina{font-size:13px;font-weight:700}
+#oma{position:fixed;left:16px;bottom:calc(84px + env(safe-area-inset-bottom));display:grid;gap:8px;justify-items:start}
+#oma button{min-height:56px;border-radius:16px;background:#13262ae6;border-color:#4da3ff;max-width:136px;padding:0 12px;line-height:1.15}
+#oma #keskita{min-height:44px;border-color:var(--reuna)}
+#ilmoitus{position:fixed;left:16px;right:16px;bottom:calc(210px + env(safe-area-inset-bottom));max-width:440px;margin:auto;background:var(--pinta);border:1px solid var(--reuna);border-radius:12px;padding:12px 14px;font-size:15px;pointer-events:none}
+#kohdelista #lahinSuoja{border-color:var(--teksti)}
+.varoitus{margin-top:12px;padding:10px 12px;border-radius:10px;border:1px solid var(--valo);font-size:15px}
+.huom{margin-top:10px;font-size:15px;color:var(--valo)}
+.suojat{list-style:none;padding:0;margin-top:12px}
+.suojat li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--reuna)}
+.suojat span{display:block;color:var(--himmea);font-size:14px}
+.nappi{flex:none;display:grid;place-items:center;min-height:44px;padding:0 16px;border-radius:10px;font-weight:600;text-decoration:none;background:var(--valo);color:#1b1503}
+.ohje{margin-top:18px}.ohje h3{font-size:16px;margin-bottom:6px}
+.ohje ul{padding-left:18px;display:grid;gap:7px;font-size:15px}
+.ohje .lahteet{margin-top:8px}

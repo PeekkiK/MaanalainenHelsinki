@@ -1,0 +1,365 @@
+{
+"pvm": "2026-12-30",
+"suojat": [
+{
+"id": 8991,
+"n": "Eläintarhan kallioväestönsuoja",
+"o": "Eläintarhantie 9",
+"z": "00530",
+"lat": 60.182261,
+"lon": 24.939909,
+"p": [
+-4,
+1388
+]
+},
+{
+"id": 8972,
+"n": "Erottajan väestönsuoja",
+"o": "Yrjönkatu 3a",
+"z": "00120",
+"lat": 60.164854,
+"lon": 24.943379,
+"p": [
+187,
+-551
+]
+},
+{
+"id": 8973,
+"n": "Hakaniemen metroaseman yleinen väestönsuoja",
+"o": "Hakaniemen metroasema",
+"z": "00530",
+"lat": 60.17945,
+"lon": 24.949787,
+"p": [
+544,
+1075
+]
+},
+{
+"id": 8992,
+"n": "Johanneksen puisto kallioväestönsuoja",
+"o": "Laivurinrinne 5",
+"z": "00120",
+"lat": 60.161773,
+"lon": 24.943319,
+"p": [
+183,
+-895
+]
+},
+{
+"id": 68494,
+"n": "Jätkäsaaren yhteisväestönsuoja Rokkiparkki",
+"o": "Messitytönkuja 2a",
+"z": "00180",
+"lat": 60.15873,
+"lon": 24.914154,
+"p": [
+-1436,
+-1232
+]
+},
+{
+"id": 8993,
+"n": "Kaisaniemen metroaseman kallioväestönsuoja",
+"o": "Helsingin yliopiston metroasema",
+"z": "00100",
+"lat": 60.171526,
+"lon": 24.947901,
+"p": [
+439,
+192
+]
+},
+{
+"id": 8994,
+"n": "Kaisaniemi-Kluuvin kallioväestönsuoja",
+"o": "Fabianinkatu 29",
+"z": "00100",
+"lat": 60.168148,
+"lon": 24.94959,
+"p": [
+532,
+-184
+]
+},
+{
+"id": 8974,
+"n": "Kampin metroaseman yleinen väestönsuoja",
+"o": "Kampin metroasema",
+"z": "00100",
+"lat": 60.168529,
+"lon": 24.930206,
+"p": [
+-544,
+-141
+]
+},
+{
+"id": 8995,
+"n": "Kamppi-Forumin kallioväestönsuoja",
+"o": "Simonkatu 3",
+"z": "00100",
+"lat": 60.169314,
+"lon": 24.936196,
+"p": [
+-211,
+-54
+]
+},
+{
+"id": 8975,
+"n": "Kanavapuiston väestönsuoja",
+"o": "Katajanokanlaituri 3a",
+"z": "00160",
+"lat": 60.16767,
+"lon": 24.958777,
+"p": [
+1042,
+-238
+]
+},
+{
+"id": 8976,
+"n": "Kangasalantien väestönsuoja",
+"o": "Kangasalantie 12",
+"z": "00550",
+"lat": 60.197644,
+"lon": 24.955327,
+"p": [
+853,
+3102
+]
+},
+{
+"id": 8977,
+"n": "Katri Valan puiston väestönsuoja",
+"o": "Vilhonvuorenkatu 9a",
+"z": "00500",
+"lat": 60.18648,
+"lon": 24.964174,
+"p": [
+1343,
+1857
+]
+},
+{
+"id": 8978,
+"n": "Kluuvin tunnelin yleinen väestönsuoja",
+"o": "Puutarhakatu 1",
+"z": "00100",
+"lat": 60.173108,
+"lon": 24.948524,
+"p": [
+473,
+368
+]
+},
+{
+"id": 8979,
+"n": "Laajalahden väestönsuoja",
+"o": "Laajalahdentie 11a",
+"z": "00330",
+"lat": 60.197644,
+"lon": 24.87596,
+"p": [
+-3549,
+3107
+]
+},
+{
+"id": 68538,
+"n": "Lauttasaaren metroaseman yleinen väestönsuoja",
+"o": "Otavantie 9",
+"z": "00200",
+"lat": 60.159764,
+"lon": 24.880298,
+"p": [
+-3316,
+-1114
+]
+},
+{
+"id": 8996,
+"n": "Merihaka kallioväestönsuoja",
+"o": "Miina Sillanpään katu 6",
+"z": "00530",
+"lat": 60.17972,
+"lon": 24.953845,
+"p": [
+769,
+1105
+]
+},
+{
+"id": 8981,
+"n": "Nervanderinkatu väestönsuoja",
+"o": "Nervanderinkatu 8a",
+"z": "00100",
+"lat": 60.173285,
+"lon": 24.928753,
+"p": [
+-624,
+389
+]
+},
+{
+"id": 8997,
+"n": "Rautatientorin metroaseman kallioväestönsuoja",
+"o": "Rautatientorin metroasema",
+"z": "00100",
+"lat": 60.170583,
+"lon": 24.940353,
+"p": [
+20,
+87
+]
+},
+{
+"id": 8982,
+"n": "Ruoholahden metroaseman yleinen väestönsuoja",
+"o": "Ruoholahden metroasema",
+"z": "00180",
+"lat": 60.163132,
+"lon": 24.914776,
+"p": [
+-1401,
+-741
+]
+},
+{
+"id": 8983,
+"n": "Siltavuori väestönsuoja",
+"o": "Siltavuorenranta 14",
+"z": "00170",
+"lat": 60.176461,
+"lon": 24.953976,
+"p": [
+776,
+742
+]
+},
+{
+"id": 9195,
+"n": "Suomenlinnan yleinen kalliosuoja",
+"o": "Suomenlinna C",
+"z": "00190",
+"lat": 60.146271,
+"lon": 24.992005,
+"p": [
+2887,
+-2623
+]
+},
+{
+"id": 8985,
+"n": "Sörnäisten metroaseman yleinen väestönsuoja",
+"o": "Sörnäisten metroasema",
+"z": "00500",
+"lat": 60.187785,
+"lon": 24.96081,
+"p": [
+1156,
+2003
+]
+},
+{
+"id": 8986,
+"n": "Temppeliaukion väestönsuoja",
+"o": "Oksasenkatu 2",
+"z": "00100",
+"lat": 60.173755,
+"lon": 24.924343,
+"p": [
+-869,
+442
+]
+},
+{
+"id": 8984,
+"n": "Tiilimäki väestönsuoja",
+"o": "Rantapolku 7c",
+"z": "00330",
+"lat": 60.196673,
+"lon": 24.870845,
+"p": [
+-3833,
+3000
+]
+},
+{
+"id": 8998,
+"n": "Toivolan kallioväestönsuoja",
+"o": "Mikkolankuja 1",
+"z": "00640",
+"lat": 60.240863,
+"lon": 24.966345,
+"p": [
+1467,
+7916
+]
+},
+{
+"id": 8987,
+"n": "Torkkelinmäki väestönsuoja",
+"o": "Helsinginkatu 10c",
+"z": "00500",
+"lat": 60.187036,
+"lon": 24.955338,
+"p": [
+853,
+1920
+]
+},
+{
+"id": 8999,
+"n": "Toukola kallioväestönsuoja",
+"o": "Floorantie 3a",
+"z": "00560",
+"lat": 60.20519,
+"lon": 24.968897,
+"p": [
+1606,
+3942
+]
+},
+{
+"id": 8988,
+"n": "Tähtitorni 1 väestönsuoja",
+"o": "Laivasillankatu 20",
+"z": "00130",
+"lat": 60.161831,
+"lon": 24.953444,
+"p": [
+746,
+-889
+]
+},
+{
+"id": 64274,
+"n": "Tähtitorni 2 väestönsuoja",
+"o": "Fabianinkatu 1a",
+"z": "00130",
+"lat": 60.162829,
+"lon": 24.95003,
+"p": [
+556,
+-777
+]
+},
+{
+"id": 8989,
+"n": "Valpurinpuisto väestönsuoja",
+"o": "Kuusitie 12a",
+"z": "00270",
+"lat": 60.194197,
+"lon": 24.897471,
+"p": [
+-2357,
+2721
+]
+}
+]
+}

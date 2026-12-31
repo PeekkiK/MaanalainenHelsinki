@@ -10,6 +10,7 @@
 </head>
 <body>
 <canvas id="nakyma" aria-label="Kolmiulotteinen kuva Helsingin keskustasta"></canvas>
+<div id="kadunnimet" aria-hidden="true"></div>
 <div id="nimet" aria-hidden="true"></div>
 
 <header id="otsikko">
@@ -28,9 +29,14 @@
   <button data-kierto="-1" aria-label="Pyöritä karttaa vastapäivään">↺</button>
   <button data-kierto="1" aria-label="Pyöritä karttaa myötäpäivään">↻</button>
 </div>
+<div id="oma">
+  <button id="keskita" hidden>Keskitä</button>
+  <button id="sijainti">Sijaintini</button>
+</div>
+<p id="ilmoitus" role="status" hidden></p>
 <p id="elevihje">Siirrä yhdellä sormella. Zoomaa ja kierrä kahdella.</p>
 
-<nav id="kohdelista" aria-label="Haku ja suodatus"><button id="avaaHaku">Hae</button></nav>
+<nav id="kohdelista" aria-label="Haku ja suodatus"><button id="avaaHaku">Hae</button><button id="lahinSuoja">Lähin väestönsuoja</button></nav>
 
 <section id="kortti" hidden aria-live="polite"></section>
 
@@ -69,7 +75,7 @@
   <h3>Aineistot</h3>
   <ul>
     <li><strong>Helsingin kaupunki</strong>: metron ja junan asemat, Kehäradan pintaosuudet, keskustan rakennusten pohjat ja vuodet sekä palvelukartan kohteet ja yleiset väestönsuojat. Data ja kartat © Helsingin kaupunki. <a href="https://creativecommons.org/licenses/by/4.0/deed.fi">CC BY 4.0</a>. Aineistoa on yksinkertaistettu.</li>
-    <li><strong>OpenStreetMap</strong>: metroradat, tunnelit, kävelyreitit, pysäköintihallit, rakennukset, tiet ja rannat. © <a href="https://www.openstreetmap.org/copyright">OpenStreetMapin tekijät</a>, ODbL. Haettu <a href="https://openfreemap.org">OpenFreeMapista</a>, © <a href="https://www.openmaptiles.org/">OpenMapTiles</a>.</li>
+    <li><strong>OpenStreetMap</strong>: metroradat, tunnelit, kävelyreitit, pysäköintihallit, rakennukset, kadut, kadunnimet ja rannat. © <a href="https://www.openstreetmap.org/copyright">OpenStreetMapin tekijät</a>, ODbL. Haettu <a href="https://openfreemap.org">OpenFreeMapista</a>, © <a href="https://www.openmaptiles.org/">OpenMapTiles</a>.</li>
     <li><strong>Länsimetro</strong>: <a href="https://www.lansimetro.fi/uutiset/kuinka-syvalla-ollaan/">asemien syvyydet</a> Lauttasaaresta Kivenlahteen.</li>
     <li><strong>Wikipedia</strong>: muita syvyyksiä ja avausvuosia. <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.fi">CC BY-SA 4.0</a>. Artikkelit on linkitetty kohteiden kortteihin.</li>
     <li><strong>Pysäköintihallit</strong>: sisäänajot ja kävelyreitit hallien ylläpitäjien sivuilta, kuten EuroPark ja Aimo Park. Luettu 31.12.2026. Osoitteiden paikat Helsingin osoiteluettelosta.</li>
@@ -79,6 +85,10 @@
   <p>Kohteiden, ratojen ja sisäänkäyntien paikat kartalla sekä vuodet lähteiden mukaan.</p>
   <h3>Suuntaa-antavaa</h3>
   <p>Maanalaisten tilojen muodot, käytävien leveydet ja välitasot. Ratojen syvyys asemien välillä on laskettu suoraan asemalta toiselle. Maanpinta on piirretty tasaiseksi. Pysäköintihallit ja muut yksittäiset kohteet ovat merkkejä, eivät todellisia muotoja. Jos syvyyttä ei tiedetä, se lukee kortissa.</p>
+  <h3>Sijaintisi</h3>
+  <p>Sijainti näytetään vain tässä laitteessa. Sivu ei tallenna eikä lähetä sitä. Reittilinkki avaa karttasovelluksen, joka käyttää omia ehtojaan. Kompassin suunta on suuntaa-antava.</p>
+  <h3>Väestönsuojat</h3>
+  <p>Kartalla ovat ne 30 suojaa, jotka Helsingin palvelukartta luokittelee yleisiksi. Koivusaaren metroaseman suoja puuttuu, koska kartta kutsuu sitä yleiseksi mutta luokittelee yhteissuojaksi. Tämä ei ole virallinen hätäpalvelu.</p>
   <h3>Keksittyä</h3>
   <p>”Keksitty suoja” on kokonaan mielikuvitusta. Sillä ei ole lähdettä, sijaintia eikä esikuvaa. Se ei kuulu karttaan.</p>
   <h3>Pois jätetty</h3>
