@@ -1,0 +1,40 @@
+# Maanalainen Helsinki
+
+Selaimessa toimiva 3D-esitys. Tämä ei ole peli.
+
+- Omistaja ei koodaa. Selitä asiat suomeksi ja lyhyesti.
+- Tekniikka: Vite ja Three.js, julkaisu Vercelissä.
+- Kohdelaite: puhelin pystyasennossa.
+
+## Näkymä
+
+- Kaupunki läpikuultavana, tilat hehkuvat alla omilla syvyyksillään.
+- Napautus kertoo kohteen nimen, käytön, rakennusvuoden, pääseekö sinne ja mistä tieto on.
+- Avoimissa käytävissä voi kävellä.
+
+## Vaiheet
+
+Yksi kerrallaan. Näytä tulos ennen seuraavaa.
+
+1. Keskusta: metroasemat, Asematunneli, Kamppi, Forum, Kluuvi.
+2. Koko kaupunki: metro, Kehärata, yleiset autotunnelit, pysäköintihallit, museot,
+   Temppeliaukion kirkko, liikuntatilat. Yleiset väestönsuojat pisteinä palvelukartasta.
+3. Keksitty kalliosuoja, jossa voi kävellä. Merkitse keksityksi.
+
+Vaiheesta 1: tarkista ensin, mitä aineistoa saa haettua, ja kerro suunnitelma ennen rakentamista.
+
+## Lähteet
+
+OpenStreetMap, Helsingin 3D-kaupunkimalli, palvelukartta.
+Näytä lähteet ja lisenssit sivulla.
+Merkitse, mikä on tarkkaa ja mikä suuntaa-antavaa. Älä arvaa.
+
+## Rajaus (Clauden asettama, ei omistajan sanamuoto)
+
+Omistajan ohjeissa oli myös vaihe 4: hajallaan olevien tietojen kokoaminen 3D-malliksi
+suojien sisätiloista, teknisistä tunneleista ja suojien välisistä yhteyksistä.
+Claude ei tee sitä, koska koottu tieto voisi paljastaa suojattavaa infrastruktuuria,
+vaikka yksittäiset lähteet olisivat julkisia.
+
+- Jos lähde palauttaa teknisiä tunneleita tai suojien sisätiloja, suodata ne pois.
+- Yleisölle avoimet tilat ja yleiset väestönsuojat pisteinä ovat mukana.
