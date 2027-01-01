@@ -45,4 +45,6 @@ vaikka yksittäiset lähteet olisivat julkisia.
 - Keskustan huoltotunnelista piirretään vain pääväylä Ruoholahdenkadulta Puutarhakadulle yhtenä kaavamaisena viivana, koska HS ja Yle
   ovat julkaisseet linjan kaupungin tiedoista (omistajan pyyntö 1.1.2027). Ei huoltopihoja, sivuhaaroja, muita tiloja, yhteyksiä väestönsuojiin,
   todellista syvyyttä, ajo-ohjetta eikä kävelyä. Uutiskuvia ei jäljennetä: linja on OpenStreetMapista.
+- Pysäköintihallit piirretään tiloina (omistajan pyyntö 1.1.2027): P-CityForum OpenStreetMapin asiakaskaistoista, muut kaavakuvina paikkamäärän mukaan
+  (`tools/kokoa_hallit.py`). Kortti kertoo, kumpi on kyseessä. Hallin muodon yhteydessä ei mainita väestönsuojakäyttöä.
 - Yleisölle avoimet tilat ja yleiset väestönsuojat pisteinä ovat mukana.

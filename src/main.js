@@ -146,7 +146,13 @@ async function lataaKaupunki() {
     else if (k.linjat) { const l = k.linjat.map(kolmikot); hehku(k.id, l.map((x) => (k.ryhma === 'kavely' ? kaytava(x, 4, 3) : kaytava(x, 9, 5))), k.vari, k.kaavio ? 0.06 : 0.2, !k.kaavio); if (k.kaavio) k.viiva = paksuViiva(k.ryhma, l.flatMap((x) => pilko(x, 22, 12)), 2, 0.85, k.vari); else paksuViiva(k.ryhma, l, k.ryhma === 'kavely' ? 2 : 2.5, 0.9); const b = ryhmat[k.id][0].geometry; b.computeBoundingBox(); k.koko = Math.max(b.boundingBox.max.x - b.boundingBox.min.x, b.boundingBox.max.z - b.boundingBox.min.z); k.katse = [(b.boundingBox.max.x + b.boundingBox.min.x) / 2, -(b.boundingBox.max.z + b.boundingBox.min.z) / 2] }
     else if (!k.piste) {
       const l = (k.reitit?.luiskat ?? []).map(kolmikot)
-      hehku(k.id, [new THREE.CylinderGeometry(16, 16, 4, 24).translate(k.p[0], -k.piirto, -k.p[1]), ...l.map((x) => kaytava(x, 5, 3))], k.vari, 0.35)
+      const osat = k.halli?.osat ?? []
+      const tilat = osat.map((o) => levy(o.r.map(parit), -o.d, o.h))
+      if (!osat.length) tilat.push(new THREE.CylinderGeometry(16, 16, 4, 24).translate(k.p[0], -k.piirto, -k.p[1]))
+      hehku(k.id, [...tilat, ...l.map((x) => kaytava(x, 5, 3))], k.vari, k.halli?.kaavio ? 0.22 : 0.35, !k.halli?.kaavio)
+      // Kaavamaisen hallin reuna on katkoviiva, aineistosta saadun hallin reuna on yhtenäinen.
+      const reunat = osat.flatMap((o) => o.r.map((r) => { const q = parit(r).map(([x, y]) => [x, y, o.d - o.h]); return [...q, q[0]] }))
+      if (reunat.length) paksuViiva('pysakointi', k.halli.kaavio ? reunat.flatMap((r) => pilko(r, 7, 5)) : reunat, 2, 0.9)
       if (l.length) paksuViiva('pysakointi', l, 2.5, 0.9)
       if (k.reitit?.katko) {
         const [a, b] = k.reitit.katko, n = Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 12), kohta = (t) => a.map((v, i) => v + (b[i] - v) * t)
@@ -154,7 +160,7 @@ async function lataaKaupunki() {
       }
       if (k.reitit) {
         // Kuva rajataan niin, että halli, luiskat ja kadun sisäänkäynnit mahtuvat siihen.
-        const r = new THREE.Box2().setFromPoints([k.p, ...l.flat(), ...k.reitit.pisteet.map((a) => a.p).filter(([x, y]) => Math.hypot(x - k.p[0], y - k.p[1]) < 400)].map(([x, y]) => new THREE.Vector2(x, y))), c = r.getCenter(new THREE.Vector2()), s = r.getSize(new THREE.Vector2())
+        const r = new THREE.Box2().setFromPoints([k.p, ...l.flat(), ...osat.flatMap((o) => parit(o.r[0])), ...k.reitit.pisteet.map((a) => a.p).filter(([x, y]) => Math.hypot(x - k.p[0], y - k.p[1]) < 400)].map(([x, y]) => new THREE.Vector2(x, y))), c = r.getCenter(new THREE.Vector2()), s = r.getSize(new THREE.Vector2())
         k.katse = [c.x, c.y]; k.koko = Math.max(170, s.x, s.y)
       }
     }
@@ -356,7 +362,7 @@ function valitse(k) {
   if (k && piilossa.has(k.ryhma)) vaihdaRyhma(k.ryhma)
   valittu = k; varita(); naytaReitit(k)
   for (const a of kaikki) if (a.viiva) a.viiva.material.linewidth = a === k ? 5 : 2
-  $('#kohdelista').hidden = $('#tyokalut').hidden = !!k; $('#otsikko').hidden = !!k; merkki.visible = !!k && !k.piste && !k.linjat && !k.alue && k.ryhma !== 'keskusta'; kortti.hidden = !k
+  $('#kohdelista').hidden = $('#tyokalut').hidden = !!k; $('#otsikko').hidden = !!k; merkki.visible = !!k && !k.piste && !k.linjat && !k.alue && !k.halli && k.ryhma !== 'keskusta'; kortti.hidden = !k
   $('#oma').hidden = !!k
   if (!k) { $('#kierto').style.bottom = ''; return }
   merkki.position.copy(paikka(k, 1)); merkki.material.color.set(k.vari)
@@ -365,7 +371,7 @@ function valitse(k) {
   kortti.innerHTML = `<header><div><h2>${k.nimi}</h2><p class="kaytto">${k.kaytto}</p></div><button data-sulje>Sulje</button></header>
     ${k.kavely ? '<button class="paa" data-kavele>Kävele tunnelissa</button>' : ''}
     <div class="sisus${k.piste || k.pinta ? ' levea' : ''}">${k.piste || k.pinta ? '' : `<div class="mitta" aria-hidden="true"><s></s><b class="${k.syvyysTila === 'lahde' ? '' : 'arvio'}" style="top:${(k.piirto / 50) * 100}%"></b><em>${k.syvyysTila === 'lahde' ? 'lähteestä' : k.syvyysTila === 'puuttuu' ? 'arvio' : 'epävarma'}</em></div>`}
-    <dl>${syv}${rivi('Rakennettu tai avattu', k.vuosi ?? 'Ei tiedossa', k.vuosiHuom)}${rivi('Pääseekö sinne', k.paasy)}${k.reitit ? reittirivi('ajo', 'Autolla', k.reitit.ajo, k.reitit.ajoHuom) + reittirivi('kavely', 'Kävellen', k.reitit.kavely, k.reitit.kavelyHuom) : ''}${rivi('Muodon tarkkuus', k.muoto)}</dl></div>${k.suojaohje ? suojaohje : ''}
+    <dl>${syv}${k.halli ? rivi('Paikkoja', k.halli.kpl, k.halli.huom) : ''}${rivi('Rakennettu tai avattu', k.vuosi ?? 'Ei tiedossa', k.vuosiHuom)}${rivi('Pääseekö sinne', k.paasy)}${k.reitit ? reittirivi('ajo', 'Autolla', k.reitit.ajo, k.reitit.ajoHuom) + reittirivi('kavely', 'Kävellen', k.reitit.kavely, k.reitit.kavelyHuom) : ''}${rivi('Muodon tarkkuus', k.muoto)}</dl></div>${k.suojaohje ? suojaohje : ''}
     <p class="lahteet"><span>Lähteet:</span>${(k.lahteet ?? []).map((l) => `<a href="${l.url}" target="_blank" rel="noopener">${l.nimi}</a>`).join('')}</p>`
   if (k.html) kortti.innerHTML = k.html
   kortti.scrollTop = 0

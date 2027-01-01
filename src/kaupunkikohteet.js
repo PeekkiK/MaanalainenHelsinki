@@ -3,6 +3,7 @@ import { KAUNIAINEN, reittilinkki, suojanNimi, suojat } from './sijainti.js'
 import tunnelit from './data/tunnelit.json'
 import { W, PK, OSM, KARTTA } from './kohteet.js'
 import { hallinReitit } from './pysakointireitit.js'
+import hallit from './data/hallit.json'
 import huoltotunneli from './data/huoltotunneli.json'
 
 export const ryhmat = {
@@ -83,7 +84,7 @@ export function teeKohteet(d) {
     vuosi: '2009–2010', vuosiHuom: 'Länsiosa avattiin vuonna 2009 ja koko tunneli valmistui vuonna 2010. Se maksoi noin 90 miljoonaa euroa. Itäpäässä se liittyy 1980-luvulla louhittuun Kluuvintunneliin. Yhteispituus on noin 3 kilometriä. Tunnelia hallinnoi kaupungin yhtiö Helsingin Väylä.',
     p: [299, -101], linjat: [huoltotunneli.flatMap(([x, y]) => [x, y, 8])], piirto: 8, syvyys: 'Ei esitetä', syvyysHuom: 'Viivan syvyys on kaavamainen, ei todellinen.',
     paasy: 'Läpi saa ajaa vain huoltoliikenne. Muilta läpiajo on kielletty, koska vanhasta itäpäästä puuttuvat poistumistiet. Asiakkaat saavat ajaa tunnelin pysäköintihalleihin, mutta heidän pitää palata samaa reittiä.',
-    muoto: 'Suuntaa-antava, yksinkertaistettu viiva OpenStreetMapista. Mukana on vain pääväylä Ruoholahdenkadulta Puutarhakadulle, noin 2,2 kilometriä. Ulosajo Fabianinkadulle puuttuu viivasta. Huoltopihat, sivuhaarat ja muut tilat on jätetty pois.',
+    muoto: 'Suuntaa-antava, yksinkertaistettu viiva OpenStreetMapista. Mukana on vain pääväylä Ruoholahdenkadulta Puutarhakadulle, noin 2,2 kilometriä. Ulosajo Fabianinkadulle on piirretty violettina P-Kluuvin asiakasreittinä. Huoltopihat, sivuhaarat ja muut tilat on jätetty pois.',
     lahteet: [{ nimi: 'Yle 3.6.2026', url: 'https://yle.fi/a/74-20227280' }, { nimi: 'Helsingin Sanomat 7.11.2023', url: 'https://www.hs.fi/pkseutu/art-2000009881421.html' }, { nimi: 'Wikipedia', url: 'https://fi.wikipedia.org/wiki/Keskustan_huoltotunneli' }, OSM] })
 
   // Muut julkiset tunnelit OpenStreetMapista
@@ -102,13 +103,20 @@ export function teeKohteet(d) {
       paasy: 'Kyllä, jalan. OpenStreetMapissa ei ole kulkurajoitusta. Aukioloaikoja lähde ei kerro.', muoto: 'Linjaus on OpenStreetMapista. Leveys on suuntaa-antava, ja syvyys on arvio kartan tasonumerosta.', lahteet: [OSM] })
   })
 
+  const HALLIHUOM = {
+    Veturiparkki: 'Ylläpitäjän sivulla on kaksi lukua: 500 paikkaa hallissa ja yhteensä 2 700 paikkaa. Piirros on tehty luvun 500 mukaan.',
+    'REDI-Parkki': 'Luku ja neljä kerrosta ovat Redin sivulta.',
+  }
+  const hallinMuoto = (h) => !h ? 'Paikka on kartta-aineistosta. Hallin muotoa ja paikkamäärää ei löytynyt, joten hehkuva kiekko on vain merkki.'
+    : !h.kaavio ? 'Muoto on piirretty OpenStreetMapin ajokaistoista hallin sisällä. Reunat ja syvyys ovat suuntaa-antavia.'
+      : `Kaavakuva. Hallin muotoa ei löytynyt avoimesta aineistosta. Koko on laskettu paikkamäärästä, 25 neliömetriä paikkaa kohti${h.krs ? '' : ', ja kerrosten määrä on oletus'}. Muoto, suunta ja syvyys eivät ole todellisia.`
   const NIMET = { 'Stockmann Helsinki': 'Stockmannin pysäköinti', Finlandia: 'P-Finlandia', Kasarmitori: 'P-Kasarmitori', 'Triplaparkki sisäänkäynti Tornikuja': 'Triplaparkki', Veturiparkki: 'P-Veturi', 'Aimo Park Vallila': 'P-Vallila', 'REDI-Parkki': 'Redin pysäköinti', 'Kauppakeskus Ristikko parkkihalli': 'Ristikon pysäköinti' }
   for (const [n, p] of Object.entries(d.pysakointi)) {
-    const reitit = hallinReitit(n)
+    const reitit = hallinReitit(n), h = hallit[n], halli = h && { ...h, kaavio: n !== 'P-CityForum', huom: HALLIHUOM[n] ?? 'Luku on ylläpitäjän sivulta.' }
     lisaa('pysakointi', {
-      id: 'p-' + n, nimi: NIMET[n] ?? n, lyhyt: NIMET[n] ?? n, kaytto: 'Pysäköintihalli', p, reitit,
+      id: 'p-' + n, nimi: NIMET[n] ?? n, lyhyt: NIMET[n] ?? n, kaytto: 'Pysäköintihalli', p, reitit, halli,
       paasy: reitit.paasy ?? 'Kyllä, asiakkaille. Tarkista hinta ja aukiolo ylläpitäjältä.',
-      muoto: MERKKI + (reitit.luiskat.length ? ' Ajoluiskan linja on OpenStreetMapista, mutta sen syvyys ja leveys ovat suuntaa-antavia.' : '') + (reitit.katko ? ' Katkoviivan linja on arvio.' : ''), lahteet: [...reitit.l, OSM, KARTTA],
+      muoto: hallinMuoto(halli) + (reitit.luiskat.length ? ' Ajoluiskan linja on OpenStreetMapista, mutta sen syvyys ja leveys ovat suuntaa-antavia.' : '') + (reitit.katko ? ' Katkoviivan linja on arvio.' : ''), lahteet: [...reitit.l, OSM, KARTTA],
     })
   }
 
