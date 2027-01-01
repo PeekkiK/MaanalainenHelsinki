@@ -23,7 +23,7 @@ const reitit = {
   'P-Kluuvi': { l: [EP('p-kluuvi')], ajo: [['Fabianinkatu 27', 'Fabianinkatu 27'], ['Puutarhakatu 1, vain sisään', 'Puutarhakatu 1'], ['Kaisaniemenkatu 10, vain ulos', 'Kaisaniemenkatu 10']], ajoHuom: 'Fabianinkadulta on piirretty OpenStreetMapin ainoa väylä halliin, jolla ei ole ajorajoitusta. Puutarhakadun sisäänajo on arkiöisin kiinni 18.1.2027 asti.',
     kavely: [['Kluuvin kauppakeskus'], ['Helsingin yliopiston metroasema'], ['Aleksanterinkatu 36', 'Aleksanterinkatu 36']], kavelyHuom: 'Aleksanterinkadun reitti on suljettu. Uuden hissin arvioidaan aukeavan tammikuun 2027 alkupuolella.' },
   'Stockmann Helsinki': { l: [AP('stockmann-helsinki'), { nimi: 'Stockmann', url: 'https://info.stockmann.com/info/tavaratalot/helsingin-keskusta/pysakointi/' }, YLE],
-    ajo: [['Mannerheimintie', [44, -168]], ['Ruoholahdenkatu', 'Ruoholahdenkatu 3']], ajoHuom: `Ruoholahdenkadun väylä kulkee keskustan huoltotunnelissa. Se on piirretty noin 680 metrin matkalta. Loppuosa ennen hallia puuttuu, koska OpenStreetMap merkitsee sen ajolta kielletyksi. Stockmannin ja Ylen mukaan asiakkaat ajavat halliin tätä kautta, ja he palaavat samaa reittiä. ${ajolinkki(60.16568, 24.92722, 'Ajo-ohje Ruoholahdenkadun sisäänajolle')}`,
+    ajo: [['Mannerheimintie', [44, -168]], ['Ruoholahdenkatu', 'Ruoholahdenkatu 3']], ajoHuom: `Ruoholahdenkadun väylä kulkee keskustan huoltotunnelissa. Yhtenäinen viiva, noin 680 metriä, on OpenStreetMapista. Katkoviiva, noin 170 metriä ennen hallia, on suuntaa-antava: se on suora viiva piirrettyjen päiden välillä, ei mitattu reitti. OpenStreetMap merkitsee sen osuuden ajolta kielletyksi. Stockmannin ja Ylen mukaan asiakkaat ajavat halliin tätä kautta, ja he palaavat samaa reittiä. ${ajolinkki(60.16568, 24.92722, 'Ajo-ohje Ruoholahdenkadun sisäänajolle')}`,
     kavely: [['Hissit tavarataloon'], ['Hissi Mannerheimintielle'], ['Hissi Kaivopihalle']] },
   Finlandia: { l: [AP('finlandia')], ajo: [['Karamzininranta 2', [-286, 546]]], kavelyHuom: EIKAVELY },
   'Iso-Erottaja': { l: [AP('iso-erottaja')], ajo: [['Yrjönkatu 8–10', [197, -563]]], kavelyHuom: EIKAVELY },
@@ -43,5 +43,7 @@ const reitit = {
 export function hallinReitit(n) {
   const r = reitit[n], luiskat = data.luiskat[n] ?? []
   const p = (tyyppi) => (r[tyyppi] ?? []).filter((a) => a[1]).map(([t, k]) => ({ tyyppi, nimi: t.split(',')[0], p: Array.isArray(k) ? k : data.paikat[k] }))
-  return { ...r, luiskat, pisteet: [...p('ajo'), ...p('kavely')] }
+  // Stockmannin väylän puuttuva loppu: suora katkoviiva kahden jo piirretyn pään välillä, ei lähteestä haettu linja.
+  const katko = n === 'Stockmann Helsinki' ? [luiskat[1].slice(-3), luiskat[0].slice(0, 3)] : null
+  return { ...r, luiskat, katko, pisteet: [...p('ajo'), ...p('kavely')] }
 }

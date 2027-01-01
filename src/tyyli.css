@@ -8,7 +8,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:b
 button{font:inherit;font-weight:600;color:var(--teksti);background:var(--pinta);border:1px solid var(--reuna);border-radius:10px;min-height:44px;padding:0 14px;cursor:pointer;touch-action:manipulation}
 button:focus-visible,a:focus-visible{outline:2px solid var(--valo);outline-offset:2px}
 a{color:var(--valo)}
-#otsikko{position:fixed;left:16px;top:calc(14px + env(safe-area-inset-top));max-width:215px;pointer-events:none}
+#otsikko{position:fixed;left:8px;top:calc(8px + env(safe-area-inset-top));max-width:231px;padding:6px 8px 8px;border-radius:12px;background:#0b1719f2;pointer-events:none}
 h1{font-size:25px;line-height:1.02;font-weight:750;font-stretch:88%;letter-spacing:-.01em}
 #otsikko p{font-size:13px;color:var(--himmea);margin-top:6px}
 #tyokalut{position:fixed;right:12px;top:calc(12px + env(safe-area-inset-top));display:grid;gap:8px}

@@ -138,6 +138,10 @@ async function lataaKaupunki() {
       const l = (k.reitit?.luiskat ?? []).map(kolmikot)
       hehku(k.id, [new THREE.CylinderGeometry(16, 16, 4, 24).translate(k.p[0], -k.piirto, -k.p[1]), ...l.map((x) => kaytava(x, 5, 3))], k.vari, 0.35)
       if (l.length) paksuViiva('pysakointi', l, 2.5, 0.9)
+      if (k.reitit?.katko) {
+        const [a, b] = k.reitit.katko, n = Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 12), kohta = (t) => a.map((v, i) => v + (b[i] - v) * t)
+        paksuViiva('pysakointi', Array.from({ length: n }, (_, i) => [kohta((i + 0.2) / n), kohta((i + 0.8) / n)]), 4, 0.95)
+      }
       if (k.reitit) {
         // Kuva rajataan niin, että halli, luiskat ja kadun sisäänkäynnit mahtuvat siihen.
         const r = new THREE.Box2().setFromPoints([k.p, ...l.flat(), ...k.reitit.pisteet.map((a) => a.p).filter(([x, y]) => Math.hypot(x - k.p[0], y - k.p[1]) < 400)].map(([x, y]) => new THREE.Vector2(x, y))), c = r.getCenter(new THREE.Vector2()), s = r.getSize(new THREE.Vector2())
@@ -202,8 +206,14 @@ function ruudulla(k) {
   apu.set(k.p[0], -k.piirto * alla.scale.y, -k.p[1]).project(kamera)
   return apu.z < 1 ? [((apu.x + 1) / 2) * innerWidth, ((1 - apu.y) / 2) * innerHeight] : null
 }
+let otsikkoalueet = []
+function mittaaOtsikko() {
+  otsikkoalueet = [...document.querySelectorAll('#otsikko, #tyokalut button, #kierto button, #oma button')].map((e) => { const r = e.getBoundingClientRect(); return [r.left - 4, r.top - 4, r.right + 4, r.bottom + 4] })
+}
 function paivitaNimet() {
-  const varatut = []
+  mittaaOtsikko()
+  // Nimet eivät mene otsikon eivätkä painikkeiden päälle.
+  const varatut = [...otsikkoalueet]
   // Kaukaa näytetään vain suurimmat ryhmät, jotta näkymä pysyy luettavana.
   const matka = kamera.position.distanceTo(ohjain.target), raja = matka > 9000 ? 3 : matka > 4500 ? 6 : matka > 2500 ? 7 : 9
   if (suojamerkit) suojamerkit.material.size = matka > 9000 ? 14 : matka > 2500 ? 20 : 30

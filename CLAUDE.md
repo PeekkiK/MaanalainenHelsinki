@@ -41,4 +41,6 @@ vaikka yksittäiset lähteet olisivat julkisia.
 - Jos lähde palauttaa teknisiä tunneleita tai suojien sisätiloja, suodata ne pois.
 - Asiakkaiden ajoväylät pysäköintihalleihin ovat julkisia reittejä ja mukana, vaikka ne kulkisivat huoltotunnelissa
   (omistajan pyyntö 1.1.2027). Vain osuus, jolla lähteessä ei ole ajorajoitusta. Ei sivuhaaroja, lastaustiloja eikä arvauksia.
+  Poikkeus: Stockmannin väylän viimeiset 170 m on suora katkoviiva piirrettyjen päiden välillä, merkitty suuntaa-antavaksi.
+- Huoltotunnelin jatkoa keskustan ali ei piirretä eikä sen linjaa haeta.
 - Yleisölle avoimet tilat ja yleiset väestönsuojat pisteinä ovat mukana.

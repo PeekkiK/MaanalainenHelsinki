@@ -99,7 +99,7 @@ export function teeKohteet(d) {
     lisaa('pysakointi', {
       id: 'p-' + n, nimi: NIMET[n] ?? n, lyhyt: NIMET[n] ?? n, kaytto: 'Pysäköintihalli', p, reitit,
       paasy: reitit.paasy ?? 'Kyllä, asiakkaille. Tarkista hinta ja aukiolo ylläpitäjältä.',
-      muoto: MERKKI + (reitit.luiskat.length ? ' Ajoluiskan linja on OpenStreetMapista, mutta sen syvyys ja leveys ovat suuntaa-antavia.' : ''), lahteet: [...reitit.l, OSM, KARTTA],
+      muoto: MERKKI + (reitit.luiskat.length ? ' Ajoluiskan linja on OpenStreetMapista, mutta sen syvyys ja leveys ovat suuntaa-antavia.' : '') + (reitit.katko ? ' Katkoviivan linja on arvio.' : ''), lahteet: [...reitit.l, OSM, KARTTA],
     })
   }
 
