@@ -2,6 +2,12 @@
 import tiedot from './data/suojat.json'
 
 export const suojat = tiedot.suojat
+// Lyhyt nimi karttaan. Rekisterin nimet ovat eri muodoissa, joten osa taivutetaan käsin.
+const TAIVUTUS = { 'Johanneksen puisto': 'Johanneksen puiston', Nervanderinkatu: 'Nervanderinkadun', Siltavuori: 'Siltavuoren', 'Tiilimäki': 'Tiilimäen', 'Torkkelinmäki': 'Torkkelinmäen', Valpurinpuisto: 'Valpurinpuiston', Merihaka: 'Merihaan', Toukola: 'Toukolan', 'Jätkäsaaren yhteisväestönsuoja Rokkiparkki': 'Rokkiparkin' }
+export function suojanNimi(n) {
+  const a = n.replace(/ (yleinen )?(kallio)?(väestön)?suoja$/, ''), t = a.match(/^Tähtitorni (\d)$/)
+  return t ? `Tähtitornin suoja ${t[1]}` : `${TAIVUTUS[a] ?? a} suoja`
+}
 const pv = (s) => s.split('-').reverse().map(Number).join('.')
 export const suojatPvm = pv(tiedot.pvm)
 

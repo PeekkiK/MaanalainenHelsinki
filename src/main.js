@@ -11,7 +11,7 @@ import { LineMaterial } from 'three/addons/lines/LineMaterial.js'
 import { levy, kaytava, yhdista } from './muodot.js'
 import { teeKavely } from './kavely.js'
 import { teeKadut } from './kadut.js'
-import { alueella, kompassi, lahimmat, matka as matkana, seuraa, suojakortti, suojaohje } from './sijainti.js'
+import { alueella, kompassi, lahimmat, matka as matkana, seuraa, suojakortti, suojanNimi, suojaohje } from './sijainti.js'
 
 const $ = (s) => document.querySelector(s)
 // Syvyyksiä liioitellaan sitä enemmän, mitä kauempaa katsotaan. Kerroin näkyy sivulla.
@@ -89,9 +89,10 @@ const ympyra = (() => {
   const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, '#fff'); g.addColorStop(0.38, '#fff'); g.addColorStop(0.46, '#ffffff66'); g.addColorStop(1, '#ffffff00')
   x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c)
 })()
+let suojamerkit = null
 const nelio = (() => {
   const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d')
-  x.translate(32, 32); x.rotate(Math.PI / 4); x.lineWidth = 8; x.strokeStyle = '#fff'; x.fillStyle = '#0b1719'; x.fillRect(-16, -16, 32, 32); x.strokeRect(-16, -16, 32, 32); return new THREE.CanvasTexture(c)
+  x.translate(32, 32); x.rotate(Math.PI / 4); x.fillStyle = '#0b1719'; x.fillRect(-22, -22, 44, 44); x.fillStyle = '#fff'; x.fillRect(-17, -17, 34, 34); x.fillStyle = '#0b1719'; x.fillRect(-7, -7, 14, 14); return new THREE.CanvasTexture(c)
 })()
 const merkki = new THREE.Mesh(new THREE.CylinderGeometry(24, 24, 4, 32), new THREE.MeshBasicMaterial({ color: '#fff', transparent: true, opacity: 0.12, depthWrite: false, blending: THREE.AdditiveBlending }))
 merkki.visible = false; alla.add(merkki)
@@ -149,7 +150,7 @@ async function lataaKaupunki() {
     const joukko = kaikki.filter((k) => k.ryhma === r && r !== 'keskusta'); if (!joukko.length) continue
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(joukko.flatMap((k) => [k.p[0], -k.piirto, -k.p[1]]), 3))
     const suoja = r === 'suoja'
-    const o = new THREE.Points(g, new THREE.PointsMaterial({ color: suoja ? '#fff' : l.vari, map: suoja ? nelio : ympyra, size: (suoja ? 13 : 17), sizeAttenuation: false, transparent: true, depthWrite: false, fog: false })); o.renderOrder = 3; ryhmaan(r, o)
+    const o = new THREE.Points(g, new THREE.PointsMaterial({ color: suoja ? '#fff' : l.vari, map: suoja ? nelio : ympyra, size: 17, sizeAttenuation: false, transparent: true, depthWrite: false, depthTest: !suoja, fog: false })); o.renderOrder = suoja ? 5 : 3; if (suoja) suojamerkit = o; ryhmaan(r, o)
     const v = joukko.filter((k) => k.piirto && !k.pinta).flatMap((k) => [k.p[0], 0, -k.p[1], k.p[0], -k.piirto, -k.p[1]])
     if (v.length) { const s = viivat(v, l.vari, 0.45, alla); (ryhmaOliot[r] ??= []).push(s) }
   }
@@ -162,7 +163,7 @@ async function lataaKaupunki() {
 const kaikki = [...kohteet], piilossa = new Set()
 let nimet = []
 const jarjestys = ['asematunneli', 'j-Lentoasema', 'm-Vuosaari', 'm-Kivenlahti', 'm-Mellunmäki', 'm-Tapiola', 'm-Itäkeskus', 'rautatientori', 'm-Matinkylä', 't-vuosaari', 'kampinmetro', 'yliopisto', 'kamppi', 'forum', 'kluuvi', 'yhdyskaytava']
-const luokkajarjestys = ['metro', 'juna', 'tie', 'kulttuuri', 'liikunta', 'keskusta', 'pysakointi', 'kavely', 'suoja']
+const luokkajarjestys = ['metro', 'juna', 'tie', 'kulttuuri', 'liikunta', 'keskusta', 'pysakointi', 'suoja', 'kavely']
 const sija = (k) => { const i = jarjestys.indexOf(k.id); return i < 0 ? 100 + luokkajarjestys.indexOf(k.ryhma) : i }
 function teeNimet() {
   $('#nimet').replaceChildren()
@@ -178,6 +179,11 @@ const reittipisteet = new THREE.Points(new THREE.BufferGeometry(), new THREE.Poi
 reittipisteet.renderOrder = 4; reittipisteet.visible = false; reittipisteet.frustumCulled = false; kohtaus.add(reittipisteet)
 const REITTIVARI = { ajo: '#ffd166', kavely: '#7ee0ff', suoja: '#ffffff' }
 let reittinimet = []
+// Valitun suojan ympärille piirretään keltainen rengas.
+const rengas = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0], 3)), new THREE.PointsMaterial({ color: '#ffd166', size: 58, sizeAttenuation: false, transparent: true, depthTest: false, depthWrite: false, fog: false, map: (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.lineWidth = 9; x.strokeStyle = '#fff'; x.beginPath(); x.arc(64, 64, 56, 0, 7); x.stroke(); return new THREE.CanvasTexture(c)
+})() }))
+rengas.renderOrder = 6; rengas.visible = false; kohtaus.add(rengas)
 function naytaReitit(k) {
   for (const n of reittinimet) n.e.remove()
   const l = k?.reitit?.pisteet ?? []
@@ -199,13 +205,15 @@ function ruudulla(k) {
 function paivitaNimet() {
   const varatut = []
   // Kaukaa näytetään vain suurimmat ryhmät, jotta näkymä pysyy luettavana.
-  const matka = kamera.position.distanceTo(ohjain.target), raja = matka > 9000 ? 3 : matka > 4500 ? 6 : matka > 2500 ? 7 : 8
+  const matka = kamera.position.distanceTo(ohjain.target), raja = matka > 9000 ? 3 : matka > 4500 ? 6 : matka > 2500 ? 7 : 9
+  if (suojamerkit) suojamerkit.material.size = matka > 9000 ? 14 : matka > 2500 ? 20 : 30
+  rengas.visible = !!valittu && valittu.ryhma === 'suoja'; if (rengas.visible) rengas.position.set(valittu.p[0], 0, -valittu.p[1])
   for (const n of nimet) {
     let nakyy = !piilossa.has(n.k.ryhma) && (valittu ? valittu === n.k : luokkajarjestys.indexOf(n.k.ryhma) < raja), r, x, y
     if (nakyy) {
       const p = ruudulla(n.k)
       if (p) {
-        x = p[0] - n.l / 2; y = p[1] + (n.k.alue || n.k.linjat || !n.k.piirto ? 7 : -9)
+        x = p[0] - n.l / 2; y = p[1] + (n.k.alue || n.k.linjat || !n.k.piirto ? (n.k.piste ? (valittu ? 30 : 15) : 7) : -9)
         r = [x - 4, y - 2, x + n.l + 4, y + 20]
         nakyy = x > 2 && x + n.l < innerWidth - 2 && y > 0 && y < innerHeight && !varatut.some((v) => r[0] < v[2] && r[2] > v[0] && r[1] < v[3] && r[3] > v[1])
       } else nakyy = false
@@ -221,7 +229,7 @@ function paivitaNimet() {
     apu.set(a.p[0], 0, -a.p[1]).project(kamera)
     const px = ((apu.x + 1) / 2) * innerWidth, py = ((1 - apu.y) / 2) * innerHeight, x = Math.max(6, Math.min(innerWidth - l - 6, px - l / 2))
     // Nimi siirtyy pisteen alle, jos yläpuolella ei ole tilaa.
-    const y = apu.z < 1 && px > 0 && px < innerWidth && py > 0 && py < innerHeight ? [py - 29, py + 9].find((y) => !varatut.some((v) => x - 4 < v[2] && x + l + 4 > v[0] && y - 2 < v[3] && y + 20 > v[1])) : undefined
+    const y = apu.z < 1 && px > 0 && px < innerWidth && py > 0 && py < innerHeight ? (a.tyyppi === 'suoja' ? [py - 50, py + 30] : [py - 29, py + 9]).find((y) => !varatut.some((v) => x - 4 < v[2] && x + l + 4 > v[0] && y - 2 < v[3] && y + 20 > v[1])) : undefined
     e.style.visibility = y === undefined ? 'hidden' : 'visible'
     if (y !== undefined) { varatut.push([x - 4, y - 2, x + l + 4, y + 20]); e.style.transform = `translate(${x}px,${y}px)` }
   }
@@ -411,7 +419,7 @@ function naytaLahimmat(p, tiedot, syy) {
   if (valittu) valitse(null)
   valitse({ id: 'lahin', ryhma: 'suoja', piste: true, piirto: 0, vari: '#fff', p: s.p, katse: [(x[0] + x[1]) / 2, (y[0] + y[1]) / 2], koko: Math.max(120, s.m), vali: 4.6,
     html: suojakortti(p, l, tiedot).replace('</header>', syy ? `</header><p class="huom">${syy}</p>` : '</header>'),
-    reitit: { pisteet: l.map((a, i) => ({ tyyppi: 'suoja', p: a.p, nimi: `${i + 1}. ${a.n.replace(/ (yleinen )?(kallio)?väestönsuoja$/, ' suoja')}, ${matkana(a.m)}` })) } })
+    reitit: { pisteet: l.map((a, i) => ({ tyyppi: 'suoja', p: a.p, nimi: `${i + 1}. ${suojanNimi(a.n)}, ${matkana(a.m)}` })) } })
 }
 const omatSuojat = () => naytaLahimmat(oma.p, { tarkkuus: oma.tarkkuus })
 $('#lahinSuoja').onclick = () => { if (!odottaa) haeSijainti(omatSuojat); if (odottaa) ilmoitus('Haetaan sijaintiasi. Salli sijainti, jos puhelin kysyy.') }
