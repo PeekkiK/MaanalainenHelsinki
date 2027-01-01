@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { levy, sisalla } from './muodot.js'
+import { teeOpastus } from './opastus.js'
 
 const KORKEUS = 3.2, SILMA = 1.65
 
@@ -12,11 +13,12 @@ function kuvio(l, k, piirra, rx, ry) {
   return t
 }
 
-export function kyltti(teksti) {
+export function kyltti(teksti, ala) {
   const c = document.createElement('canvas'); c.width = 512; c.height = 128
   const x = c.getContext('2d')
   x.fillStyle = '#ffd166'; x.beginPath(); x.roundRect(0, 0, 512, 128, 20); x.fill()
-  x.fillStyle = '#1b1503'; x.font = '700 62px "Archivo Variable",sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(teksti, 256, 68)
+  x.fillStyle = '#1b1503'; x.font = `700 ${ala ? 54 : 62}px "Archivo Variable",sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(teksti, 256, ala ? 44 : 68)
+  if (ala) { x.font = '600 40px "Archivo Variable",sans-serif'; x.fillText(ala, 256, 96) }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, fog: false }))
   s.scale.set(1.8, 0.45, 1)
@@ -67,7 +69,7 @@ export function teeKavely(data) {
     let paras = null, m = 14
     for (const p of pisteet) { const d = Math.hypot(p[0] - s.p[0], p[1] - s.p[1]); if (d < m) { m = d; paras = p } }
     if (!paras) continue
-    const k = kyltti(`Uloskäynti ${s.n}`); k.position.set(paras[0], 2.55, -paras[1]); kohtaus.add(k)
+    const k = kyltti(`Uloskäynti ${s.n}`, s.o); k.position.set(paras[0], 2.55, -paras[1]); kohtaus.add(k)
   }
 
   const kamera = new THREE.PerspectiveCamera(72, 1, 0.05, 200)
@@ -76,22 +78,33 @@ export function teeKavely(data) {
     const p = pisteet.filter(([x, y]) => vapaa(x, y)).sort((a, b) => Math.hypot(a[0] - 14, a[1] - 66) - Math.hypot(b[0] - 14, b[1] - 66))[0]
     kamera.position.set(p[0], SILMA, -p[1]); kamera.rotation.set(0, Math.PI / 2, 0)
   }
-  return { kohtaus, kamera, aloita, ...kulkija(kamera, (x, z) => vapaa(x, -z)) }
+  const xt = alue[0].map((p) => p[0]), yt = alue[0].map((p) => p[1]), esta = (x, z) => vapaa(x, -z)
+  const opastus = teeOpastus({ kohtaus, kamera, vapaa: esta, rajat: [Math.min(...xt), -Math.max(...yt), Math.max(...xt), -Math.min(...yt)], ilmansuunta: true,
+    kohteet: data.sisaankaynnit.filter((s) => s.a.startsWith('Rautatientori')).map((s) => ({ nimi: `Uloskäynti ${s.n}, ${s.o}`, x: s.p[0], z: -s.p[1] })).sort((a, b) => a.nimi.localeCompare(b.nimi, 'fi')) })
+  return { kohtaus, kamera, aloita, opastus, ...kulkija(kamera, esta, [5, 10]) }
 }
 
 // Yhteinen liikkuminen: vapaa(x, z) kertoo, mahtuuko kohtaan.
-export function kulkija(kamera, vapaa) {
+// Vauhti (m/s) kiihtyy alusta huippuun, kun nuolta pidetään pohjassa.
+export function kulkija(kamera, vapaa, [alku, huippu]) {
   kamera.rotation.order = 'YXZ'
   const tila = { eteen: 0, kaanto: 0 }
+  let kesto = 0
   function katso(dx, dy) {
     kamera.rotation.y += dx * 0.005
     kamera.rotation.x = Math.max(-1.1, Math.min(1.1, kamera.rotation.x + dy * 0.004))
   }
   function askel(dt) {
-    kamera.rotation.y += tila.kaanto * dt * 1.5
-    if (!tila.eteen) return
+    kamera.rotation.y += tila.kaanto * dt * 1.9
+    if (!tila.eteen) { kesto = 0; return }
+    kesto += dt
     kamera.rotation.x *= Math.exp(-dt * 1.5) // Katse palaa kävellessä suoraan.
-    const v = 3.2 * dt * tila.eteen, dx = -Math.sin(kamera.rotation.y) * v, dz = -Math.cos(kamera.rotation.y) * v
+    // Pitkä askel jaetaan osiin, jotta seinän läpi ei pääse.
+    const matka = (tila.eteen > 0 ? alku + (huippu - alku) * Math.min(1, Math.max(0, kesto - 0.4) / 1.4) : alku) * dt, osia = Math.ceil(matka / 0.15)
+    for (let i = 0; i < osia; i++) liiku((matka / osia) * tila.eteen)
+  }
+  function liiku(v) {
+    const dx = -Math.sin(kamera.rotation.y) * v, dz = -Math.cos(kamera.rotation.y) * v
     const p = kamera.position
     if (vapaa(p.x + dx, p.z)) p.x += dx
     if (vapaa(p.x, p.z + dz)) p.z += dz

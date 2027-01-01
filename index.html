@@ -18,7 +18,7 @@
   <p id="mittakaava"></p>
 </header>
 <div id="tyokalut">
-  <button id="alue">Keskusta</button>
+  <button id="alue">Koko kaupunki</button>
   <button id="kaupunki" aria-pressed="true">Talot</button>
   <button id="avaaLahteet">Lähteet</button>
   <button id="avaaKeksitty">Keksitty suoja</button>
@@ -44,6 +44,12 @@
   <div class="ylapalkki">
     <p><strong id="paikka"></strong><br><span id="paikkatieto"></span></p>
     <button id="lopeta">Lopeta</button>
+  </div>
+  <div id="opas">
+    <select id="opasvalinta" aria-label="Valitse kohde, johon haluat opastuksen"></select>
+    <p id="opastila"><span id="opasnuoli" aria-hidden="true" hidden>↑</span><strong id="opaskohde" hidden></strong></p>
+    <ul id="opasrivit"></ul>
+    <p id="katse"></p>
   </div>
   <p id="vihje">Pidä nuolta pohjassa. Katso ympärille vetämällä.</p>
   <div class="ohjaimet">
@@ -88,11 +94,11 @@
   <h3>Sijaintisi</h3>
   <p>Sijainti näytetään vain tässä laitteessa. Sivu ei tallenna eikä lähetä sitä. Reittilinkki avaa karttasovelluksen, joka käyttää omia ehtojaan. Kompassin suunta on suuntaa-antava.</p>
   <h3>Väestönsuojat</h3>
-  <p>Kartalla ovat ne 30 suojaa, jotka Helsingin palvelukartta luokittelee yleisiksi. Koivusaaren metroaseman suoja puuttuu, koska kartta kutsuu sitä yleiseksi mutta luokittelee yhteissuojaksi. Tämä ei ole virallinen hätäpalvelu.</p>
+  <p>Kartalla ovat ne 30 suojaa, jotka Helsingin palvelukartta luokittelee yleisiksi. Koivusaaren metroaseman suoja puuttuu, koska kartta kutsuu sitä yleiseksi mutta luokittelee yhteissuojaksi. Lisäksi mukana on Kauniaisten ainoa yleinen suoja. Sen paikka on merkitty osoitteen mukaan. Espoon kaupungin ja Keski-Uudenmaan pelastuslaitoksen mukaan Espoossa ja Vantaalla ei ole yleisiä väestönsuojia, joten sieltä ei ole merkkejä. Tieto luettu 1.1.2027. Länsi-Uudenmaan pelastuslaitoksen sivu sanoo, ettei sen alueella ole yleisiä suojia, mutta Kauniaisten kaupunki ilmoittaa omansa yleiseksi. Tämä ei ole virallinen hätäpalvelu.</p>
   <h3>Keksittyä</h3>
   <p>”Keksitty suoja” on kokonaan mielikuvitusta. Sillä ei ole lähdettä, sijaintia eikä esikuvaa. Se ei kuulu karttaan.</p>
   <h3>Pois jätetty</h3>
-  <p>Pysäköintihalleista näytetään vain asiakkaiden reitit. Jos reitillä ei ole lähdettä, se lukee kortissa. Keskustan huoltotunnelista näkyy vain osuus, jota asiakkaat ajavat halleihin ja jolla OpenStreetMapissa ei ole ajorajoitusta. Muut huoltotunnelit, tekniset tilat, varikot ja suojien sisätilat eivät ole mukana. Kävelytunneleista mukana ovat Helsingin julkiset väylät, jotka ovat vähintään noin 90 metriä pitkiä. Yleiset väestönsuojat ovat vain pisteitä palvelukartan mukaan. Pysäköintihalleista mukana ovat ne, jotka OpenStreetMap merkitsee maanalaisiksi.</p>
+  <p>Pysäköintihalleista näytetään vain asiakkaiden reitit. Jos reitillä ei ole lähdettä, se lukee kortissa. Keskustan huoltotunnelista näkyy vain osuus, jota asiakkaat ajavat halleihin ja jolla OpenStreetMapissa ei ole ajorajoitusta. Muut huoltotunnelit, tekniset tilat, varikot ja suojien sisätilat eivät ole mukana. Kävelytunneleista mukana ovat Helsingin julkiset väylät, jotka ovat vähintään noin 90 metriä pitkiä. Yleiset väestönsuojat ovat vain pisteitä. Pysäköintihalleista mukana ovat ne, jotka OpenStreetMap merkitsee maanalaisiksi.</p>
   <p class="pieni">Helsingin 3D-kaupunkimallia ei saatu haettua, joten kaupunki on tehty rakennusten pohjista ja korkeuksista. Keskustan ulkopuolella näkyvät vain isommat rakennukset. Aineisto haettu 31.12.2026.</p>
   <form method="dialog"><button>Sulje</button></form>
 </dialog>

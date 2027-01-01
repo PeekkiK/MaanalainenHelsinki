@@ -106,7 +106,7 @@ for g, p in wfs("Toimipisterekisteri_yksikot"):
     n = p["name_fi"] or ""
     if p["service_fi"] == "metroasemat" and "metroasema " in n:
         a, k = n.split("n metroasema ")
-        sisaan.append({"n": k, "a": a, "p": r1([g.coords[0][:2]])[0]})
+        sisaan.append({"n": k, "a": a, "o": p["street_address_fi"], "p": r1([g.coords[0][:2]])[0]})
 
 # Likimääräiset tasot. OSM kertoo vain järjestyksen, ei metrejä.
 TASO = {-1: 5, -2: 12}
@@ -173,5 +173,5 @@ out = {
     "kavely": {"alueet": [rings(p) for p in osat[:1]], "linjat": [r1(q.coords) for q in kavely]},
 }
 f = os.path.join(os.path.dirname(__file__), "..", "src", "data", "keskusta.json")
-json.dump(out, open(f, "w"), separators=(",", ":"))
+json.dump(out, open(f, "w"), separators=(",", ":"), ensure_ascii=False)
 print({k: len(v or []) for k, v in out.items()}, os.path.getsize(f), file=sys.stderr)

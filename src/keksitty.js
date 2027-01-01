@@ -3,6 +3,7 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { kulkija, kyltti } from './kavely.js'
+import { teeOpastus } from './opastus.js'
 
 const V = (h) => { const c = new THREE.Color(h); return [c.r, c.g, c.b] }
 const LAMMIN = '#ffc36b', VIHREA = '#a5ff8a', VIOLETTI = '#a79bff', PINKKI = '#ff8fb8', SINI = '#7fd4ff'
@@ -236,9 +237,10 @@ export function teeKeksitty() {
 
   const kamera = new THREE.PerspectiveCamera(72, 1, 0.05, 120)
   const vapaa = (x, z) => kallio(x, 0.9, z) < -0.75 && esteet.every(([a, b, r]) => Math.hypot(x - a, z - b) > r + 0.3)
-  const k = kulkija(kamera, vapaa)
+  const k = kulkija(kamera, vapaa, [4, 7])
+  const opastus = teeOpastus({ kohtaus, kamera, vapaa, rajat: [-34, -36, 34, 36], kohteet: huoneet.map((h) => ({ nimi: h.nimi, x: (h.a[0] + h.b[0]) / 2, z: (h.a[1] + h.b[1]) / 2 })) })
   return {
-    kohtaus, kamera, vapaa, ...k,
+    kohtaus, kamera, vapaa, opastus, ...k,
     askel(dt) { k.askel(dt); vesi.material.uniforms.t.value += dt },
     aloita() { kamera.position.set(0, 1.65, 31); kamera.rotation.set(0, 0, 0) },
     paikka() { const p = kamera.position; return osat.find((h) => h.nimi && vaaka(h, p.x, p.z) < h.w)?.nimi ?? 'Kalliokäytävä' },

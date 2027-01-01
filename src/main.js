@@ -252,8 +252,8 @@ function lenna(kohti, etaisyys, suunta) {
 const KAUPUNKI = new THREE.Vector3(-4200, 0, -5400), kaupunkiEtaisyys = () => (innerWidth < innerHeight ? 53000 : 34000), KAUPUNKISUUNTA = new THREE.Vector3(-0.94, 1.05, 0.34).normalize()
 const ALKUSUUNTA = new THREE.Vector3(-0.82, 0.6, 0.2).normalize(), ALKU = new THREE.Vector3(-90, -30, 25)
 const alkuEtaisyys = () => (innerWidth < innerHeight ? 1330 : 1050)
-ohjain.target.copy(KAUPUNKI); kamera.position.copy(KAUPUNKI).addScaledVector(KAUPUNKISUUNTA, kaupunkiEtaisyys())
-let alue = 'kaupunki'
+ohjain.target.copy(ALKU); kamera.position.copy(ALKU).addScaledVector(ALKUSUUNTA, alkuEtaisyys())
+let alue = 'keskusta'
 function naytaAlue(a) {
   alue = a; $('#alue').textContent = a === 'kaupunki' ? 'Keskusta' : 'Koko kaupunki'
   if (a === 'kaupunki') lenna(KAUPUNKI, kaupunkiEtaisyys(), KAUPUNKISUUNTA); else lenna(ALKU, alkuEtaisyys(), ALKUSUUNTA)
@@ -481,9 +481,29 @@ addEventListener('pointerup', (e) => {
 // Kävely
 let kavely = null, missa = ''
 const kavelyt = {}
+// Opasteet päivitetään neljästi sekunnissa, nuoli joka kuvassa.
+let opasAika = 0
+const teksti = (s, t) => { const e = $(s); if (e.textContent !== t) e.textContent = t }
+function naytaOpas(nyt) {
+  if (nyt - opasAika < 200) return
+  opasAika = nyt
+  const t = kavely.opastus.tila(), o = t.opas
+  $('#katse').hidden = !t.katse; teksti('#katse', t.katse)
+  $('#opasnuoli').hidden = !o || o.perilla; $('#opasrivit').hidden = !!o; $('#opaskohde').hidden = !o
+  if (o) {
+    $('#opasnuoli').style.transform = `rotate(${o.kulma}rad)`
+    const a = Math.abs(o.kulma), s = a < 0.3 ? 'suoraan eteenpäin' : a > 2.4 ? 'käänny ympäri' : o.kulma < 0 ? 'käänny vasemmalle' : 'käänny oikealle'
+    teksti('#opaskohde', o.perilla ? 'Olet perillä' : `${o.matka}, ${s}`)
+  } else {
+    const h = t.rivit.map((r) => `<li><b aria-hidden="true">${r.nuoli}</b><span>${r.suunta}: ${r.nimi}</span><em>${r.matka}</em></li>`).join('')
+    if (naytaOpas.h !== h) $('#opasrivit').innerHTML = naytaOpas.h = h
+  }
+}
+$('#opasvalinta').onchange = (e) => { kavely?.opastus.valitse(e.target.value); opasAika = 0; e.target.blur() }
 const naytaPaikka = (n) => { if (n !== missa) $('#paikka').textContent = missa = n }
 function aloitaKavely(laji, tee, nimi, tieto) {
   kavely = kavelyt[laji] ??= tee(); kavely.aloita(); koko()
+  kavely.opastus.valitse(null); opasAika = 0; $('#opasvalinta').replaceChildren(new Option('Mihin haluat mennä?', ''), ...kavely.opastus.kohteet.map((n) => new Option(n, n)))
   missa = ''; naytaPaikka(kavely.paikka?.() ?? nimi); $('#paikkatieto').textContent = tieto
   $('#kavelytila').classList.toggle('keksitty', laji === 'keksitty')
   ohjain.enabled = false; kortti.hidden = true
@@ -534,7 +554,7 @@ document.fonts?.ready.then(() => nimet.forEach((n) => { n.l = n.e.offsetWidth; l
 let edellinen = performance.now(), hitaat = 0
 renderer.setAnimationLoop((nyt) => {
   const raaka = nyt - edellinen, dt = Math.min(0.05, raaka / 1000); edellinen = nyt
-  if (kavely) { kavely.askel(dt); if (kavely.paikka) naytaPaikka(kavely.paikka()); renderer.render(kavely.kohtaus, kavely.kamera); return }
+  if (kavely) { kavely.askel(dt); if (kavely.paikka) naytaPaikka(kavely.paikka()); naytaOpas(nyt); renderer.render(kavely.kohtaus, kavely.kamera); return }
   if (lento) {
     lento.t = Math.min(1, lento.t + dt / 0.9)
     const s = 1 - (1 - lento.t) ** 3

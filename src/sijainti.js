@@ -32,6 +32,12 @@ export function lahimmat(p, maara = 3) {
   return saari.m < 1200 ? [saari] : l.filter((s) => s !== saari).slice(0, maara)
 }
 export const matka = (m) => (m < 1000 ? `${Math.max(10, Math.round(m / 10) * 10)} m` : `${(m / 1000).toFixed(1).replace('.', ',')} km`)
+// Kunta, jossa piste on. Helsinki ja muut alueet palauttavat tyhjän.
+const kunnassa = ([x, y]) => Object.keys(tiedot.kunnat).filter((k) => {
+  const r = tiedot.kunnat[k]; let s = false
+  for (let i = 0, j = r.length - 1; i < r.length; j = i++) if (r[i][1] > y !== r[j][1] > y && x < ((r[j][0] - r[i][0]) * (y - r[i][1])) / (r[j][1] - r[i][1]) + r[i][0]) s = !s
+  return s
+}).sort((a) => (a === 'Kauniainen' ? -1 : 1))[0]
 const ILMANSUUNNAT = ['pohjoiseen', 'koilliseen', 'itään', 'kaakkoon', 'etelään', 'lounaaseen', 'länteen', 'luoteeseen']
 const suunta = (a, b) => ILMANSUUNNAT[Math.round(((Math.atan2(b[0] - a[0], b[1] - a[1]) / RAD + 360) % 360) / 45) % 8]
 
@@ -43,6 +49,9 @@ export const ajolinkki = (lat, lon, t) => `<a href="${apple ? `https://maps.appl
 
 const PELA = 'https://pelastustoimi.fi/helsinki/palvelut/vaestonsuojelu-helsingissa/'
 const a = (url, t) => `<a href="${url}" target="_blank" rel="noopener">${t}</a>`
+const ESPOO = ['https://www.espoo.fi/fi/vaestonsuojat-ja-suojautuminen', 'Väestönsuojat Espoossa'], VANTAA = ['https://pelastustoimi.fi/keski-uusimaa/palvelut/varautuminen', 'Väestönsuojat Vantaalla']
+export const KAUNIAINEN = ['https://www.suomi.fi/palvelut/palvelupiste/kauniaisten-vaestonsuoja-kauniaisten-kaupunki/bd54b564-6828-4ff9-a09d-f43eec73b851', 'Kauniaisten väestönsuoja']
+const eiSuojia = (missa, l) => `${missa} ei ole yleisiä väestönsuojia. Suojat ovat asuintaloissa, kouluissa ja työpaikoilla. Jos sinulla ei ole omaa suojaa, suojaudu sisälle ja seuraa viranomaisten ohjeita. ${a(...l)}`
 export const suojaohje = `<div class="ohje">
     <h3>Viranomaisten ohjeet</h3>
     <ul>
@@ -51,20 +60,24 @@ export const suojaohje = `<div class="ohje">
       <li>Oman talon väestönsuoja on ensisijainen. Kysy sen paikka taloyhtiöltä tai isännöitsijältä.</li>
       <li>Yleiset väestönsuojat on tarkoitettu kaupungissa asuville, työskenteleville ja ulkona liikkuville. Hätätilanteessa voi mennä lähimpään väestönsuojaan.</li>
       <li>Suojat eivät ole aina käyttövalmiina. Normaalisti ne ovat muussa käytössä, ja ne laitetaan kuntoon viranomaisen määräyksestä viimeistään 72 tunnissa.</li>
+      <li>Espoossa ja Vantaalla ei ole yleisiä väestönsuojia. Siellä suojaudutaan oman talon, koulun tai työpaikan suojaan tai sisätiloihin. Kauniaisissa yleisiä suojia on yksi.</li>
     </ul>
-    <p class="lahteet">${a('https://pelastustoimi.fi/koti-ja-arki/hatatilanne/vaaramerkki', 'Vaaramerkki')}${a(PELA + 'kysymykset-ja-vastaukset-vaestonsuojelusta', 'Kysymyksiä ja vastauksia')}${a(PELA + 'vaestonsuojat-helsingissa', 'Väestönsuojat Helsingissä')}</p>
-    <p class="pieni">Ohjeet luettu pelastuslaitoksen sivuilta 31.12.2026. Suojien tiedot ovat palvelukartasta ${suojatPvm}.</p>
+    <p class="lahteet">${a('https://pelastustoimi.fi/koti-ja-arki/hatatilanne/vaaramerkki', 'Vaaramerkki')}${a(PELA + 'kysymykset-ja-vastaukset-vaestonsuojelusta', 'Kysymyksiä ja vastauksia')}${a(PELA + 'vaestonsuojat-helsingissa', 'Väestönsuojat Helsingissä')}${a(...ESPOO)}${a(...VANTAA)}${a(...KAUNIAINEN)}</p>
+    <p class="pieni">Ohjeet luettu pelastuslaitoksen sivuilta 31.12.2026 ja 1.1.2027. Helsingin suojien tiedot ovat palvelukartasta ${suojatPvm}, Kauniaisten suojan tiedot Suomi.fi-palvelusta 1.1.2027.</p>
   </div>`
 
 export function suojakortti(p, l, { tarkkuus, keskelta }) {
   const huom = []
   if (keskelta) huom.push('Matkat on laskettu kartan keskeltä, ei omasta sijainnistasi.')
   else if (tarkkuus > 150) huom.push(`Sijaintisi on epätarkka, noin ${matka(tarkkuus)}. Järjestys voi olla väärä.`)
-  if (l[0].m > 2000) huom.push('Lähin yleinen väestönsuoja on kaukana. Kartalla ovat vain Helsingin yleiset suojat, eivät Espoon tai Vantaan. Lähempänä voi olla yhteissuojia, jotka on tarkoitettu tiettyjen talojen asukkaille ja työntekijöille. Ne löytyvät palvelukartasta.')
+  const kunta = kunnassa(p)
+  if (kunta === 'Espoo') huom.push(eiSuojia('Espoossa', ESPOO))
+  else if (kunta === 'Vantaa') huom.push(eiSuojia('Vantaalla', VANTAA))
+  else if (l[0].m > 2000) huom.push('Lähin yleinen väestönsuoja on kaukana. Lähempänä voi olla yhteissuojia, jotka on tarkoitettu tiettyjen talojen asukkaille ja työntekijöille. Ne löytyvät palvelukartasta.')
   return `<header><div><h2>Lähin yleinen väestönsuoja</h2><p class="kaytto">Etäisyys linnuntietä</p></div><button data-sulje>Sulje</button></header>
     <p class="varoitus"><strong>Tämä ei ole virallinen hätäpalvelu.</strong> Viranomaisten ohjeet tulevat aina ensin. Jos vaaramerkki soi, siirry heti sisälle. Väestönsuojaan mennään, kun viranomaiset kehottavat. Hätätilanteessa soita <a href="tel:112">112</a>.</p>
     ${huom.map((h) => `<p class="huom">${h}</p>`).join('')}
-    <ol class="suojat">${l.map((s) => `<li><div><strong>${s.n}</strong><span>${s.o}, ${s.z} Helsinki</span><span>${matka(s.m)} ${suunta(p, s.p)}</span></div><a class="nappi" href="${reittilinkki(s)}" target="_blank" rel="noopener">Reitti</a></li>`).join('')}</ol>
+    <ol class="suojat">${l.map((s) => `<li><div><strong>${s.n}</strong><span>${s.o}, ${s.z} ${s.k}</span><span>${matka(s.m)} ${suunta(p, s.p)}</span></div><a class="nappi" href="${reittilinkki(s)}" target="_blank" rel="noopener">Reitti</a></li>`).join('')}</ol>
     ${suojaohje}
     <p class="pieni">Osoite on se, jonka kaupunki on julkaissut. Suojien sisätiloja tai yhteyksiä ei näytetä. Yhteissuojat puuttuvat, koska ne on tarkoitettu tiettyjen talojen asukkaille ja työntekijöille. ${a('https://palvelukartta.hel.fi/fi/search?q=v%C3%A4est%C3%B6nsuoja', 'Kaikki suojat palvelukartassa')}</p>`
 }

@@ -1,5 +1,5 @@
 // Vaihe 2: koko kaupungin kohteet. Jokaisella arvolla on lähde. Puuttuvaa tietoa ei arvata.
-import { reittilinkki, suojanNimi, suojat } from './sijainti.js'
+import { KAUNIAINEN, reittilinkki, suojanNimi, suojat } from './sijainti.js'
 import tunnelit from './data/tunnelit.json'
 import { W, PK, OSM, KARTTA } from './kohteet.js'
 import { hallinReitit } from './pysakointireitit.js'
@@ -118,6 +118,6 @@ export function teeKohteet(d) {
   lisaa('liikunta', { id: 'l-stadion', nimi: 'Olympiastadionin juoksutunneli', lyhyt: 'Juoksutunneli', kaytto: 'Sisäjuoksurata stadionin maanalaisissa tiloissa', vuosi: '2015–2020', p: d.paikat.stadion, piirto: 8,
     vuosiHuom: 'Stadionin maanalaiset tilat rakennettiin näinä vuosina.', paasy: 'Kyllä, tilan voi varata.', muoto: MERKKI, lahteet: [{ nimi: 'Olympiastadion', url: 'https://www.stadion.fi/tilat/tunneli-400-m' }, ESITE, PK] })
 
-  for (const s of suojat) lisaa('suoja', { id: 's-' + s.id, nimi: s.n, lyhyt: suojanNimi(s.n), katse: s.p, kaytto: `Yleinen väestönsuoja, ${s.o}`, p: s.p, piirto: 0, piste: true, paasy: `Suojaan mennään, kun viranomaiset kehottavat. Normaalisti tila on muussa käytössä. <a href="${reittilinkki(s)}" target="_blank" rel="noopener">Reitti suojalle</a>`, suojaohje: true, muoto: 'Vain sijaintipiste palvelukartasta. Sisätiloja, syvyyttä tai yhteyksiä ei näytetä.', lahteet: [PK] })
+  for (const s of suojat) lisaa('suoja', { id: 's-' + s.id, nimi: s.n, lyhyt: suojanNimi(s.n), katse: s.p, kaytto: `Yleinen väestönsuoja, ${s.o}`, p: s.p, piirto: 0, piste: true, paasy: `Suojaan mennään, kun viranomaiset kehottavat. ${s.k === 'Kauniainen' ? 'Suoja on niille, joilla ei ole suojaa omassa talossa. ' : ''}Normaalisti tila on muussa käytössä. <a href="${reittilinkki(s)}" target="_blank" rel="noopener">Reitti suojalle</a>`, suojaohje: true, muoto: `Vain sijaintipiste ${s.k === 'Helsinki' ? 'palvelukartasta' : 'osoitteen mukaan'}. Sisätiloja, syvyyttä tai yhteyksiä ei näytetä.`, lahteet: s.k === 'Helsinki' ? [PK] : [{ nimi: 'Suomi.fi', url: KAUNIAINEN[0] }, { nimi: 'Kauniaisten esite', url: 'https://www.kauniainen.fi/wp-content/uploads/2026/06/olevalmiina_esitea4_2026_suo3.pdf' }] })
   return ulos
 }
