@@ -42,5 +42,7 @@ vaikka yksittäiset lähteet olisivat julkisia.
 - Asiakkaiden ajoväylät pysäköintihalleihin ovat julkisia reittejä ja mukana, vaikka ne kulkisivat huoltotunnelissa
   (omistajan pyyntö 1.1.2027). Vain osuus, jolla lähteessä ei ole ajorajoitusta. Ei sivuhaaroja, lastaustiloja eikä arvauksia.
   Poikkeus: Stockmannin väylän viimeiset 170 m on suora katkoviiva piirrettyjen päiden välillä, merkitty suuntaa-antavaksi.
-- Huoltotunnelin jatkoa keskustan ali ei piirretä eikä sen linjaa haeta.
+- Keskustan huoltotunnelista piirretään vain pääväylä Ruoholahdenkadulta Puutarhakadulle yhtenä kaavamaisena viivana, koska HS ja Yle
+  ovat julkaisseet linjan kaupungin tiedoista (omistajan pyyntö 1.1.2027). Ei huoltopihoja, sivuhaaroja, muita tiloja, yhteyksiä väestönsuojiin,
+  todellista syvyyttä, ajo-ohjetta eikä kävelyä. Uutiskuvia ei jäljennetä: linja on OpenStreetMapista.
 - Yleisölle avoimet tilat ja yleiset väestönsuojat pisteinä ovat mukana.

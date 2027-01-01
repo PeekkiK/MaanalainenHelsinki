@@ -55,12 +55,12 @@ kohtaus.add(kaupunki)
 const alla = new THREE.Group(); kohtaus.add(alla)
 const osuttavat = [], ryhmat = {}
 const asemaNimi = { kampinmetro: 'Kamppi', rautatientori: 'Rautatientori', yliopisto: 'Helsingin yliopisto' }
-function hehku(id, geometriat, vari, peitto) {
+function hehku(id, geometriat, vari, peitto, reunat = true) {
   const g = yhdista(geometriat)
   const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: vari, transparent: true, opacity: peitto, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }))
   const r = new THREE.LineSegments(new THREE.EdgesGeometry(g, 25), new THREE.LineBasicMaterial({ color: vari, transparent: true, opacity: 0.75, depthWrite: false }))
-  m.userData = { id, peitto }; alla.add(m, r)
-  if (id) { osuttavat.push(m); (ryhmat[id] ??= []).push(m, r) }
+  m.userData = { id, peitto }; alla.add(m); if (reunat) alla.add(r)
+  if (id) { osuttavat.push(m); (ryhmat[id] ??= []).push(m, ...(reunat ? [r] : [])) }
   return g
 }
 for (const k of kohteet) {
@@ -99,11 +99,21 @@ merkki.visible = false; alla.add(merkki)
 const kolmikot = (v) => { const r = []; for (let i = 0; i < v.length; i += 3) r.push([v[i], v[i + 1], v[i + 2]]); return r }
 const parit = (v) => { const r = []; for (let i = 0; i < v.length; i += 2) r.push([v[i], v[i + 1]]); return r }
 const ryhmaan = (r, o) => { (ryhmaOliot[r] ??= []).push(o); alla.add(o) }
-function paksuViiva(r, linjat, leveys, peitto) {
+// Katkoviivan pätkät, pituudet metreinä.
+function pilko(l, viiva, vali) {
+  const ulos = []; let m = 0
+  for (let i = 1; i < l.length; i++) {
+    const a = l[i - 1], b = l[i], d = Math.hypot(b[0] - a[0], b[1] - a[1]), kohta = (s) => a.map((v, j) => v + ((b[j] - v) * s) / d)
+    for (let s = 0; s < d - 1e-6;) { const o = m % (viiva + vali), e = Math.max(0.01, Math.min(d - s, o < viiva ? viiva - o : viiva + vali - o)); if (o < viiva) ulos.push([kohta(s), kohta(s + e)]); s += e; m += e }
+  }
+  return ulos
+}
+function paksuViiva(r, linjat, leveys, peitto, vari = luokat[r].vari) {
   const v = []
   for (const l of linjat) for (let i = 1; i < l.length; i++) { const [a, b, c = 0] = l[i - 1], [d, e, f = 0] = l[i]; v.push(a, -c, -b, d, -f, -e) }
   const g = new LineSegmentsGeometry(); g.setPositions(v)
-  ryhmaan(r, new LineSegments2(g, new LineMaterial({ color: luokat[r].vari, linewidth: leveys, transparent: true, opacity: peitto, depthWrite: false, fog: true })))
+  const o = new LineSegments2(g, new LineMaterial({ color: vari, linewidth: leveys, transparent: true, opacity: peitto, depthWrite: false, fog: true }))
+  ryhmaan(r, o); return o
 }
 async function lataaKaupunki() {
   const v = await fetch('/data/kaupunki.json')
@@ -133,7 +143,7 @@ async function lataaKaupunki() {
   const uudet = teeKohteet(d); kaikki.push(...uudet)
   for (const k of uudet) {
     if (k.alue) hehku(k.id, [levy([parit(k.alue)], k.pinta ? 0 : -k.piirto, k.pinta ? 1.5 : 7)], k.vari, 0.16), k.koko = 240
-    else if (k.linjat) { const l = k.linjat.map(kolmikot); hehku(k.id, l.map((x) => (k.ryhma === 'kavely' ? kaytava(x, 4, 3) : kaytava(x, 9, 5))), k.vari, 0.2); paksuViiva(k.ryhma, l, k.ryhma === 'kavely' ? 2 : 2.5, 0.9); const b = ryhmat[k.id][0].geometry; b.computeBoundingBox(); k.koko = Math.max(b.boundingBox.max.x - b.boundingBox.min.x, b.boundingBox.max.z - b.boundingBox.min.z); k.katse = [(b.boundingBox.max.x + b.boundingBox.min.x) / 2, -(b.boundingBox.max.z + b.boundingBox.min.z) / 2] }
+    else if (k.linjat) { const l = k.linjat.map(kolmikot); hehku(k.id, l.map((x) => (k.ryhma === 'kavely' ? kaytava(x, 4, 3) : kaytava(x, 9, 5))), k.vari, k.kaavio ? 0.06 : 0.2, !k.kaavio); if (k.kaavio) k.viiva = paksuViiva(k.ryhma, l.flatMap((x) => pilko(x, 22, 12)), 2, 0.85, k.vari); else paksuViiva(k.ryhma, l, k.ryhma === 'kavely' ? 2 : 2.5, 0.9); const b = ryhmat[k.id][0].geometry; b.computeBoundingBox(); k.koko = Math.max(b.boundingBox.max.x - b.boundingBox.min.x, b.boundingBox.max.z - b.boundingBox.min.z); k.katse = [(b.boundingBox.max.x + b.boundingBox.min.x) / 2, -(b.boundingBox.max.z + b.boundingBox.min.z) / 2] }
     else if (!k.piste) {
       const l = (k.reitit?.luiskat ?? []).map(kolmikot)
       hehku(k.id, [new THREE.CylinderGeometry(16, 16, 4, 24).translate(k.p[0], -k.piirto, -k.p[1]), ...l.map((x) => kaytava(x, 5, 3))], k.vari, 0.35)
@@ -151,7 +161,7 @@ async function lataaKaupunki() {
   }
   // Pisteet ja syvyysviivat näkyvät myös kaukaa.
   for (const [r, l] of Object.entries(luokat)) {
-    const joukko = kaikki.filter((k) => k.ryhma === r && r !== 'keskusta'); if (!joukko.length) continue
+    const joukko = kaikki.filter((k) => k.ryhma === r && r !== 'keskusta' && !k.kaavio); if (!joukko.length) continue
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(joukko.flatMap((k) => [k.p[0], -k.piirto, -k.p[1]]), 3))
     const suoja = r === 'suoja'
     const o = new THREE.Points(g, new THREE.PointsMaterial({ color: suoja ? '#fff' : l.vari, map: suoja ? nelio : ympyra, size: 17, sizeAttenuation: false, transparent: true, depthWrite: false, depthTest: !suoja, fog: false })); o.renderOrder = suoja ? 5 : 3; if (suoja) suojamerkit = o; ryhmaan(r, o)
@@ -345,6 +355,7 @@ function valitse(k) {
   if (k && !valittu) paluu = { p: kamera.position.clone(), t: ohjain.target.clone() }
   if (k && piilossa.has(k.ryhma)) vaihdaRyhma(k.ryhma)
   valittu = k; varita(); naytaReitit(k)
+  for (const a of kaikki) if (a.viiva) a.viiva.material.linewidth = a === k ? 5 : 2
   $('#kohdelista').hidden = $('#tyokalut').hidden = !!k; $('#otsikko').hidden = !!k; merkki.visible = !!k && !k.piste && !k.linjat && !k.alue && k.ryhma !== 'keskusta'; kortti.hidden = !k
   $('#oma').hidden = !!k
   if (!k) { $('#kierto').style.bottom = ''; return }
@@ -359,7 +370,7 @@ function valitse(k) {
   if (k.html) kortti.innerHTML = k.html
   kortti.scrollTop = 0
   $('#kierto').style.bottom = `${Math.min(kortti.offsetHeight, innerHeight * 0.6) + 12}px`; $('#elevihje')?.remove()
-  const e = Math.max(260, (k.koko ?? 170) * (k.linjat ? 3.6 : k.katse ? k.vali ?? (k.koko > 450 ? 3.7 : 3) : 2.1))
+  const e = Math.max(260, (k.koko ?? 170) * (k.linjat ? k.vali ?? 3.6 : k.katse ? k.vali ?? (k.koko > 450 ? 3.7 : 3) : 2.1))
   const s = kamera.position.clone().sub(ohjain.target).normalize(); s.y = Math.min(Math.max(s.y, 0.35), 0.75)
   if (k.html) s.setFromSphericalCoords(1, 0.4, ohjain.getAzimuthalAngle())
   const kohti = paikka(k, liioittelu(e)); if (k.katse) kohti.set(k.katse[0], 0, -k.katse[1])

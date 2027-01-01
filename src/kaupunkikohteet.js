@@ -3,6 +3,7 @@ import { KAUNIAINEN, reittilinkki, suojanNimi, suojat } from './sijainti.js'
 import tunnelit from './data/tunnelit.json'
 import { W, PK, OSM, KARTTA } from './kohteet.js'
 import { hallinReitit } from './pysakointireitit.js'
+import huoltotunneli from './data/huoltotunneli.json'
 
 export const ryhmat = {
   metro: { nimi: 'Metro', vari: '#ff7a2f' },
@@ -76,6 +77,14 @@ export function teeKohteet(d) {
     const c = d.tietunnelit[id].flatMap((v) => { const r = []; for (let i = 0; i < v.length; i += 3) r.push(v[i], v[i + 1]); return r })
     lisaa('tie', { id: 't-' + id, nimi, lyhyt: nimi, kaytto: `Autotunneli, ${tie}`, vuosi, vuosiHuom: huom, p: keski(c), linjat: d.tietunnelit[id], piirto, paasy, muoto: 'Linjaus on OpenStreetMapista. Leveys ja syvyys ovat suuntaa-antavia.', lahteet: [...l, OSM] })
   }
+
+  // Keskustan huoltotunnelista vain pääväylä yhtenä kaavamaisena viivana. Ei haaroja, pihoja, yhteyksiä eikä syvyyttä.
+  lisaa('tie', { id: 't-huolto', nimi: 'Keskustan huoltotunneli', lyhyt: 'Huoltotunneli', kaytto: 'Liikkeiden huoltoliikenteen väylä keskustan alla', vari: '#c3cfd1', kaavio: true, pinta: true, vali: 2.1,
+    vuosi: '2009–2010', vuosiHuom: 'Länsiosa avattiin vuonna 2009 ja koko tunneli valmistui vuonna 2010. Se maksoi noin 90 miljoonaa euroa. Itäpäässä se liittyy 1980-luvulla louhittuun Kluuvintunneliin. Yhteispituus on noin 3 kilometriä. Tunnelia hallinnoi kaupungin yhtiö Helsingin Väylä.',
+    p: [299, -101], linjat: [huoltotunneli.flatMap(([x, y]) => [x, y, 8])], piirto: 8, syvyys: 'Ei esitetä', syvyysHuom: 'Viivan syvyys on kaavamainen, ei todellinen.',
+    paasy: 'Läpi saa ajaa vain huoltoliikenne. Muilta läpiajo on kielletty, koska vanhasta itäpäästä puuttuvat poistumistiet. Asiakkaat saavat ajaa tunnelin pysäköintihalleihin, mutta heidän pitää palata samaa reittiä.',
+    muoto: 'Suuntaa-antava, yksinkertaistettu viiva OpenStreetMapista. Mukana on vain pääväylä Ruoholahdenkadulta Puutarhakadulle, noin 2,2 kilometriä. Ulosajo Fabianinkadulle puuttuu viivasta. Huoltopihat, sivuhaarat ja muut tilat on jätetty pois.',
+    lahteet: [{ nimi: 'Yle 3.6.2026', url: 'https://yle.fi/a/74-20227280' }, { nimi: 'Helsingin Sanomat 7.11.2023', url: 'https://www.hs.fi/pkseutu/art-2000009881421.html' }, { nimi: 'Wikipedia', url: 'https://fi.wikipedia.org/wiki/Keskustan_huoltotunneli' }, OSM] })
 
   // Muut julkiset tunnelit OpenStreetMapista
   const AUTO = {
