@@ -1,5 +1,6 @@
 // Vaihe 2: koko kaupungin kohteet. Jokaisella arvolla on lähde. Puuttuvaa tietoa ei arvata.
 import { reittilinkki, suojat } from './sijainti.js'
+import tunnelit from './data/tunnelit.json'
 import { W, PK, OSM, KARTTA } from './kohteet.js'
 import { hallinReitit } from './pysakointireitit.js'
 
@@ -9,6 +10,7 @@ export const ryhmat = {
   tie: { nimi: 'Autotunnelit', vari: '#ff6b81' },
   keskusta: { nimi: 'Keskustan tilat', vari: '#ffd166' },
   pysakointi: { nimi: 'Pysäköinti', vari: '#a99bff' },
+  kavely: { nimi: 'Kävelytunnelit', vari: '#5fd6c8' },
   kulttuuri: { nimi: 'Museo ja kirkko', vari: '#ef7fb2' },
   liikunta: { nimi: 'Liikunta', vari: '#7ee08a' },
   suoja: { nimi: 'Väestönsuojat', vari: '#e8f1ef' },
@@ -74,6 +76,22 @@ export function teeKohteet(d) {
     const c = d.tietunnelit[id].flatMap((v) => { const r = []; for (let i = 0; i < v.length; i += 3) r.push(v[i], v[i + 1]); return r })
     lisaa('tie', { id: 't-' + id, nimi, lyhyt: nimi, kaytto: `Autotunneli, ${tie}`, vuosi, vuosiHuom: huom, p: keski(c), linjat: d.tietunnelit[id], piirto, paasy, muoto: 'Linjaus on OpenStreetMapista. Leveys ja syvyys ovat suuntaa-antavia.', lahteet: [...l, OSM] })
   }
+
+  // Muut julkiset tunnelit OpenStreetMapista
+  const AUTO = {
+    Mallaskatu: ['Kyllä, autolla.'], Haapaniemenkatu: ['Kyllä, autolla.'],
+    'Eliel Saarisen tie': ['Autolla vain joukkoliikenne ja taksit. Jalan ja pyörällä pääsee tunnelin pohjoispuolen väylää.', { nimi: 'Helsingin kaupunki', url: 'https://paatokset.hel.fi/fi/asia/hel-2021-012941/a18f601e-3964-48ba-8e30-96031ea4df50' }],
+  }
+  const kolmoset = (l) => l.flatMap((v) => { const r = []; for (let i = 0; i < v.length; i += 3) r.push(v[i], v[i + 1]); return r })
+  for (const { n, v } of tunnelit.auto) lisaa('tie', { id: 't-' + n, nimi: `Katutunneli, ${n}`, lyhyt: n, kaytto: `Katu maan tai rakennusten alla`, p: keski(kolmoset(v)), linjat: v, piirto: 6, paasy: AUTO[n][0],
+    muoto: 'Linjaus on OpenStreetMapista. Leveys ja syvyys ovat suuntaa-antavia.', lahteet: [...AUTO[n].slice(1), OSM] })
+  tunnelit.jalka.forEach((t, i) => {
+    t.k = t.k.replace(/^Suomenlinna [A-Z]$/, 'Suomenlinna')
+    const asema = t.a[0] && (t.a[0] === 'Helsingin yliopisto' ? 'Helsingin yliopiston' : t.a[0] === 'Hakaniemi' ? 'Hakaniemen' : { Kamppi: 'Kampin', Rautatientori: 'Rautatientorin', Puotila: 'Puotilan', 'Sörnäinen': 'Sörnäisten' }[t.a[0]] ?? t.a[0])
+    const oma = t.n.find((n) => /käytävä|tunneli$/.test(n)) ?? (t.a[0] ? null : t.n[0])
+    lisaa('kavely', { id: 'k-' + i, nimi: oma ?? (asema ? `${asema} metroaseman kävelyväylät` : `Kävelytunneli, ${t.k}`), lyhyt: oma ?? (asema ? `${asema} käytävät` : t.k), kaytto: `Julkinen kävelyväylä maan tai rakennusten alla. Lähin katu: ${t.k}`, p: t.p, linjat: t.v, piirto: Math.max(...t.v.map((v) => v[2])),
+      paasy: 'Kyllä, jalan. OpenStreetMapissa ei ole kulkurajoitusta. Aukioloaikoja lähde ei kerro.', muoto: 'Linjaus on OpenStreetMapista. Leveys on suuntaa-antava, ja syvyys on arvio kartan tasonumerosta.', lahteet: [OSM] })
+  })
 
   const NIMET = { 'Stockmann Helsinki': 'Stockmannin pysäköinti', Finlandia: 'P-Finlandia', Kasarmitori: 'P-Kasarmitori', 'Triplaparkki sisäänkäynti Tornikuja': 'Triplaparkki', Veturiparkki: 'P-Veturi', 'Aimo Park Vallila': 'P-Vallila', 'REDI-Parkki': 'Redin pysäköinti', 'Kauppakeskus Ristikko parkkihalli': 'Ristikon pysäköinti' }
   for (const [n, p] of Object.entries(d.pysakointi)) {

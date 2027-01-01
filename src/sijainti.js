@@ -33,6 +33,8 @@ const suunta = (a, b) => ILMANSUUNNAT[Math.round(((Math.atan2(b[0] - a[0], b[1] 
 const apple = /iPhone|iPad|Macintosh/.test(navigator.userAgent)
 export const reittilinkki = (s) => (apple ? `https://maps.apple.com/?daddr=${s.lat},${s.lon}&dirflg=w` : `https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lon}&travelmode=walking`)
 
+export const ajolinkki = (lat, lon, t) => `<a href="${apple ? `https://maps.apple.com/?daddr=${lat},${lon}&dirflg=d` : `https://www.google.com/maps/dir/?api=1&destination=${lat},${lon}&travelmode=driving`}" target="_blank" rel="noopener">${t}</a>`
+
 const PELA = 'https://pelastustoimi.fi/helsinki/palvelut/vaestonsuojelu-helsingissa/'
 const a = (url, t) => `<a href="${url}" target="_blank" rel="noopener">${t}</a>`
 export const suojaohje = `<div class="ohje">

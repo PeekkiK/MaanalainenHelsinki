@@ -132,7 +132,7 @@ async function lataaKaupunki() {
   const uudet = teeKohteet(d); kaikki.push(...uudet)
   for (const k of uudet) {
     if (k.alue) hehku(k.id, [levy([parit(k.alue)], k.pinta ? 0 : -k.piirto, k.pinta ? 1.5 : 7)], k.vari, 0.16), k.koko = 240
-    else if (k.linjat) { const l = k.linjat.map(kolmikot); hehku(k.id, l.map((x) => kaytava(x, 9, 5)), k.vari, 0.2); paksuViiva('tie', l, 2.5, 0.9); const b = ryhmat[k.id][0].geometry; b.computeBoundingBox(); k.koko = Math.max(b.boundingBox.max.x - b.boundingBox.min.x, b.boundingBox.max.z - b.boundingBox.min.z) }
+    else if (k.linjat) { const l = k.linjat.map(kolmikot); hehku(k.id, l.map((x) => (k.ryhma === 'kavely' ? kaytava(x, 4, 3) : kaytava(x, 9, 5))), k.vari, 0.2); paksuViiva(k.ryhma, l, k.ryhma === 'kavely' ? 2 : 2.5, 0.9); const b = ryhmat[k.id][0].geometry; b.computeBoundingBox(); k.koko = Math.max(b.boundingBox.max.x - b.boundingBox.min.x, b.boundingBox.max.z - b.boundingBox.min.z); k.katse = [(b.boundingBox.max.x + b.boundingBox.min.x) / 2, -(b.boundingBox.max.z + b.boundingBox.min.z) / 2] }
     else if (!k.piste) {
       const l = (k.reitit?.luiskat ?? []).map(kolmikot)
       hehku(k.id, [new THREE.CylinderGeometry(16, 16, 4, 24).translate(k.p[0], -k.piirto, -k.p[1]), ...l.map((x) => kaytava(x, 5, 3))], k.vari, 0.35)
@@ -162,7 +162,7 @@ async function lataaKaupunki() {
 const kaikki = [...kohteet], piilossa = new Set()
 let nimet = []
 const jarjestys = ['asematunneli', 'j-Lentoasema', 'm-Vuosaari', 'm-Kivenlahti', 'm-Mellunmäki', 'm-Tapiola', 'm-Itäkeskus', 'rautatientori', 'm-Matinkylä', 't-vuosaari', 'kampinmetro', 'yliopisto', 'kamppi', 'forum', 'kluuvi', 'yhdyskaytava']
-const luokkajarjestys = ['metro', 'juna', 'tie', 'kulttuuri', 'liikunta', 'keskusta', 'pysakointi', 'suoja']
+const luokkajarjestys = ['metro', 'juna', 'tie', 'kulttuuri', 'liikunta', 'keskusta', 'pysakointi', 'kavely', 'suoja']
 const sija = (k) => { const i = jarjestys.indexOf(k.id); return i < 0 ? 100 + luokkajarjestys.indexOf(k.ryhma) : i }
 function teeNimet() {
   $('#nimet').replaceChildren()
@@ -199,7 +199,7 @@ function ruudulla(k) {
 function paivitaNimet() {
   const varatut = []
   // Kaukaa näytetään vain suurimmat ryhmät, jotta näkymä pysyy luettavana.
-  const matka = kamera.position.distanceTo(ohjain.target), raja = matka > 9000 ? 3 : matka > 4500 ? 6 : 7
+  const matka = kamera.position.distanceTo(ohjain.target), raja = matka > 9000 ? 3 : matka > 4500 ? 6 : matka > 2500 ? 7 : 8
   for (const n of nimet) {
     let nakyy = !piilossa.has(n.k.ryhma) && (valittu ? valittu === n.k : luokkajarjestys.indexOf(n.k.ryhma) < raja), r, x, y
     if (nakyy) {
@@ -341,13 +341,13 @@ function valitse(k) {
   if (k.html) kortti.innerHTML = k.html
   kortti.scrollTop = 0
   $('#kierto').style.bottom = `${Math.min(kortti.offsetHeight, innerHeight * 0.6) + 12}px`; $('#elevihje')?.remove()
-  const e = Math.max(260, (k.koko ?? 170) * (k.linjat ? 3.6 : k.katse ? k.vali ?? 3 : 2.1))
+  const e = Math.max(260, (k.koko ?? 170) * (k.linjat ? 3.6 : k.katse ? k.vali ?? (k.koko > 450 ? 3.7 : 3) : 2.1))
   const s = kamera.position.clone().sub(ohjain.target).normalize(); s.y = Math.min(Math.max(s.y, 0.35), 0.75)
   if (k.html) s.setFromSphericalCoords(1, 0.4, ohjain.getAzimuthalAngle())
   const kohti = paikka(k, liioittelu(e)); if (k.katse) kohti.set(k.katse[0], 0, -k.katse[1])
   s.normalize()
   // Kortti peittää alaosan, joten kohde nostetaan näkyvän alueen keskelle.
-  if (k.katse) return lenna(kohti.addScaledVector(new THREE.Vector3(0, 1, 0).addScaledVector(s, -s.y).normalize(), -e * (k.html ? 0.26 : 0.2)), e, s)
+  if (k.katse) return lenna(kohti.addScaledVector(new THREE.Vector3(0, 1, 0).addScaledVector(s, -s.y).normalize(), -e * (k.html ? 0.26 : k.koko > 450 || k.linjat ? 0.24 : 0.2)), e, s)
   lenna(kohti.add(new THREE.Vector3(0, -e * 0.17, 0)), e, s.normalize())
 }
 kortti.addEventListener('click', (e) => {
