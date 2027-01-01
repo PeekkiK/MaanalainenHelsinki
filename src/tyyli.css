@@ -106,3 +106,6 @@ dd ul{padding-left:18px}
 .yhteydet i{width:10px;height:10px;border-radius:3px;background:var(--v,var(--himmea));flex:none}
 .yhteydet small{color:var(--himmea);font-weight:400;font-size:13px}
 #kortti h3{font-size:16px;margin:16px 0 2px}
+#siirry{position:fixed;left:16px;right:16px;bottom:calc(184px + env(safe-area-inset-bottom));max-width:420px;min-height:52px;margin:auto;background:var(--valo);border-color:var(--valo);color:#1b1503;font-size:17px;font-weight:700}
+#siirry:disabled{background:#13262af2;color:var(--teksti);border-color:var(--reuna);opacity:1}
+#siirry:not([hidden])+#vihje{display:none}

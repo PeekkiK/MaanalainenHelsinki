@@ -115,7 +115,7 @@ export function teeKohteet(d) {
   for (const [n, p] of Object.entries(d.pysakointi)) {
     const reitit = hallinReitit(n), h = hallit[n], halli = h && { ...h, kaavio: n !== 'P-CityForum', huom: HALLIHUOM[n] ?? 'Luku on ylläpitäjän sivulta.' }
     lisaa('pysakointi', {
-      id: 'p-' + n, nimi: NIMET[n] ?? n, lyhyt: NIMET[n] ?? n, kaytto: 'Pysäköintihalli', p, reitit, halli, sisahuom: reitit.katko ? 'Viimeiset 170 m puuttuvat. ' : '',
+      id: 'p-' + n, nimi: NIMET[n] ?? n, lyhyt: NIMET[n] ?? n, kaytto: 'Pysäköintihalli', p, reitit, halli, sisahuom: reitit.katko ? 'Viimeiset 170 m arvioitu. ' : '',
       paasy: reitit.paasy ?? 'Kyllä, asiakkaille. Tarkista hinta ja aukiolo ylläpitäjältä.',
       muoto: hallinMuoto(halli) + (reitit.luiskat.length ? ' Ajoluiskan linja on OpenStreetMapista, mutta sen syvyys ja leveys ovat suuntaa-antavia.' : '') + (reitit.katko ? ' Katkoviivan linja on arvio.' : ''), lahteet: [...reitit.l, OSM, KARTTA],
     })

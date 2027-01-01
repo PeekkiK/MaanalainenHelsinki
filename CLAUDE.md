@@ -51,4 +51,7 @@ vaikka yksittäiset lähteet olisivat julkisia.
   Pohjat ovat maanpäällisten talojen pohjia (`tools/kokoa_verkosto.py`), ei mitattuja kellarikerroksia.
 - Tunneleihin pääsee sisään (omistajan pyyntö 1.1.2027): `src/tunnelissa.js`, aineisto `tools/kokoa_sisat.py`. Kävelytunnelit jalan, autotunnelit ja hallien
   asiakasväylät ajaen, metrorata vain kyydissä. Ei sisänäkymää keskustan huoltotunnelin pääväylään (`t-huolto`), väestönsuojiin eikä teknisiin tiloihin.
+- Mikään sisänäkymä ei pääty seinään (omistajan pyyntö 1.1.2027). Pään jatko tulee aineistosta (`tools/kokoa_sisat.py`, kenttä `j`): katu, halli, toinen verkko, paikka tai metro.
+  Jos jatkoa ei tiedetä, päässä on puomi ja teksti. Hallien sisätilat ovat kuviteltuja, paitsi P-CityForumin ajokaistat. Huoltotilojen, teknisten tilojen ja suojien
+  liittymäkohtia ei merkitä edes suljettuna ovena, koska merkki paljastaisi ne.
 - Yleisölle avoimet tilat ja yleiset väestönsuojat pisteinä ovat mukana.

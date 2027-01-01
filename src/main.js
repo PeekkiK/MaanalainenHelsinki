@@ -11,7 +11,6 @@ import { LineSegments2 } from 'three/addons/lines/LineSegments2.js'
 import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js'
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js'
 import { levy, kaytava, yhdista } from './muodot.js'
-import { teeKavely } from './kavely.js'
 import { teeKadut } from './kadut.js'
 import { alueella, kompassi, lahimmat, matka as matkana, seuraa, suojakortti, suojanNimi, suojaohje } from './sijainti.js'
 
@@ -351,13 +350,13 @@ let paluu = null
 const METRO = { kampinmetro: 'Kamppi', rautatientori: 'Rautatientori', yliopisto: 'Helsingin yliopisto' }
 function sisaan(k) {
   const nappi = (tieto, t) => `<button class="paa" data-${tieto}>${t}</button>`
-  if (k.kavely) return nappi('kavele', 'Kävele tunnelissa')
   if (METRO[k.id]) return nappi('sisaan', 'Kävele asemalla') + nappi('kyyti', 'Aja metrolla')
   if (k.id.startsWith('m-')) return nappi('kyyti', 'Aja metrolla')
   if (k.id === 'kamppi') return nappi('sisaan', 'Kävele käytävillä')
-  if (k.id === 'yhdyskaytava' || (k.linjat && k.ryhma === 'kavely')) return nappi('sisaan', 'Kävele tunnelissa')
+  if (['asematunneli', 'yhdyskaytava'].includes(k.id) || (k.linjat && k.ryhma === 'kavely')) return nappi('sisaan', 'Kävele tunnelissa')
   if (k.linjat && k.ryhma === 'tie' && !k.kaavio) return nappi('sisaan', 'Aja tunnelissa')
-  return k.reitit?.luiskat?.length ? nappi('sisaan', 'Aja tunnelissa') : ''
+  if (k.ryhma !== 'pysakointi' || k.id === 'p-P-Tähtitorninvuori') return ''
+  return k.reitit?.luiskat?.length ? nappi('sisaan', 'Aja halliin kadulta') + nappi('sisaan="halli"', 'Suoraan halliin') : nappi('sisaan="halli"', 'Käy hallissa')
 }
 function rivi(otsikko, arvo, huom) { return `<div><dt>${otsikko}</dt><dd>${arvo}${huom ? `<small>${huom}</small>` : ''}</dd></div>` }
 function reittirivi(tyyppi, otsikko, l, huom) {
@@ -418,8 +417,8 @@ kortti.addEventListener('click', (e) => {
   const kohde = e.target.closest('[data-kohde]')?.dataset.kohde
   if (kohde) return valitse(kaikki.find((k) => k.id === kohde))
   if (e.target.closest('[data-sulje]')) { valitse(null); if (paluu) lenna(paluu.t, paluu.p.distanceTo(paluu.t), paluu.p.clone().sub(paluu.t).normalize()); paluu = null }
-  if (e.target.closest('[data-kavele]')) tunneliin()
-  const sis = e.target.closest('[data-sisaan],[data-kyyti]'); if (sis) avaaTunneli(valittu, 'kyyti' in sis.dataset ? 'kyyti' : 'sisat', sis)
+  const takaisin = e.target.closest('[data-takaisin]'); if (takaisin) return astu(...takaisin.dataset.takaisin.split('|').map((v, i) => (i ? +v : v)))
+  const sis = e.target.closest('[data-sisaan],[data-kyyti]'); if (sis) avaaTunneli(valittu, 'kyyti' in sis.dataset ? 'kyyti' : sis.dataset.sisaan, sis)
   if (e.target.closest('[data-keskelta]')) naytaLahimmat(kartanKeskelta(), { keskelta: true })
   if (e.target.closest('[data-lahin]')) $('#lahinSuoja').click()
 })
@@ -563,8 +562,8 @@ $('#opasvalinta').onchange = (e) => {
   if (e.target.value.startsWith('osa:')) { e.target.blur(); return astuOsaan(+e.target.value.slice(4)) }
   kavely?.opastus.valitse(e.target.value); opasAika = 0; e.target.blur() }
 const naytaPaikka = (n) => { if (n !== missa) $('#paikka').textContent = missa = n }
-function aloitaKavely(laji, tee, nimi, tieto) {
-  kavely = laji === 'sisalla' ? tee() : kavelyt[laji] ??= tee(); kavely.aloita(); koko()
+function aloitaKavely(laji, tee, nimi, tieto, paa) {
+  kavely = laji === 'sisalla' ? tee() : kavelyt[laji] ??= tee(); paa === undefined ? kavely.aloita() : kavely.aloitaPaasta(paa); koko(); $('#siirry').hidden = true; edessa = null; painettu = 0
   kavely.opastus.valitse(null); opasAika = 0; $('#opasvalinta').replaceChildren(new Option('Mihin haluat mennä?', ''), ...kavely.opastus.kohteet.map((n) => new Option(n, n)))
   missa = ''; naytaPaikka(kavely.paikka?.() ?? nimi); $('#paikkatieto').textContent = tieto
   $('#kavelytila').classList.toggle('keksitty', laji === 'keksitty')
@@ -574,44 +573,83 @@ function aloitaKavely(laji, tee, nimi, tieto) {
   $('#elevihje')?.remove(); $('#kavelytila').hidden = false; $('#vihje').hidden = false
   $('#opas').style.top = `${Math.max(84, $('.ylapalkki').offsetHeight - 6)}px`
 }
-const tunneliin = () => aloitaKavely('tunneli', () => teeKavely(data), 'Asematunneli', 'Reitit OpenStreetMapista. Leveys ja ulkonäkö suuntaa-antavia.')
-$('#lopeta').onclick = () => {
-  const tunneli = kavely === kavelyt.tunneli, sisalla = sisa && kavely === sisa.nyt ? sisa : null
+function poistu(k) {
+  const s = sisa && kavely === sisa.nyt ? sisa : null
   kavely.tila.eteen = kavely.tila.kaanto = 0; kavely = null; ohjain.enabled = true; likainen = 5
   for (const s of ['#tyokalut', '#nimet', '#kadunnimet', '#kierto', '#oma']) $(s).hidden = false
   $('#kavelytila').hidden = true
-  if (sisalla) { sisalla.havita(sisalla.nyt); sisa = null; valitse(sisalla.kohde) } else if (tunneli) valitse(kohteet.find((k) => k.kavely)); else for (const s of ['#otsikko', '#kohdelista']) $(s).hidden = false
+  if (s) { s.havita(s.nyt); sisa = null; valitse(k ?? s.kohde) } else for (const s of ['#otsikko', '#kohdelista']) $(s).hidden = false
 }
+$('#lopeta').onclick = () => poistu()
+
 // Muut tunnelit ladataan vasta, kun niihin mennään. Kerrallaan muistissa on yksi.
-let sisa = null
+let sisa = null, moduuli = null, edessa = null, painettu = 0
 const haut = {}
 const hae = (n) => haut[n] ??= fetch(`/data/${n}.json`).then((v) => { if (!v.ok) throw new Error(v.status); return v.json() }).catch((e) => { delete haut[n]; throw e })
+const lataaSisat = async (n) => { const [m, d] = await Promise.all([import('./tunnelissa.js'), hae(n)]); moduuli = m; return d }
 async function avaaTunneli(k, mita, nappi) {
   const t = nappi.textContent; nappi.disabled = true; nappi.textContent = 'Avataan…'
   try {
-    const [m, d] = await Promise.all([import('./tunnelissa.js'), hae(mita)])
+    const d = await lataaSisat(mita === 'kyyti' ? 'kyyti' : 'sisat')
     if (valittu !== k || kavely) return
-    if (mita === 'kyyti') {
-      const asema = k.id.startsWith('m-') ? k.id.slice(2) : METRO[k.id], l = d.filter((x) => x.a.some((a) => a[1] === asema))
-      sisa = { kohde: k, havita: m.havita, osat: l, nimi: (o) => `Pääteasema ${o.n}`, tee: (o) => m.teeKyyti(o, asema), tieto: 'Linja OpenStreetMapista, ulkonäkö suuntaa-antava.' }
-    } else {
-      const s = d[k.id], tie = s.l === 'ajo' && k.ryhma === 'tie'
-      sisa = { kohde: k, havita: m.havita, osat: s.o, nimi: (o) => o.k.slice(0, 2).map((x) => x[1]).join(' ja '), tee: (o) => m.teeTunneli(o, tie ? 'tie' : s.l === 'ajo' ? 'ramppi' : 'kavely'),
-        tieto: `${k.sisahuom ?? ''}Linja OpenStreetMapista, ulkonäkö ja kyltit suuntaa-antavia.` }
-    }
-    astuOsaan(0)
+    if (mita === 'kyyti') await kyytiin(k.id.startsWith('m-') ? k.id.slice(2) : METRO[k.id])
+    else if (mita === 'halli') await astu('h-' + k.id.slice(2), 0)
+    else { const o = d[k.id].o[0]; await astu(k.id, 0, k.id.startsWith('p-') ? o.j.find((j) => j[1] === 'katu')?.[0] : undefined) }
   } catch (e) { console.error(e); nappi.textContent = 'Ei onnistunut. Yritä uudelleen'; nappi.disabled = false; return }
   nappi.textContent = t; nappi.disabled = false
 }
-function astuOsaan(i) {
-  const s = sisa, vanha = s.nyt
-  aloitaKavely('sisalla', () => (s.nyt = s.tee(s.osat[i])), s.kohde.nimi, s.tieto)
-  if (vanha) s.havita(vanha)
-  if (s.osat.length < 2) return
+// Siirrytään verkkoon id, sen osaan i ja halutessa tiettyyn päähän. Hallien sisätilat alkavat h-kirjaimella.
+async function astu(id, i, paa) {
+  const d = await lataaSisat('sisat'), k = kaikki.find((a) => a.id === id.replace(/^h-/, 'p-')), m = moduuli, halli = d['h-' + k.id.slice(2)]
+  const ajo = k.ryhma === 'tie' ? 'tie' : 'ramppi', s = d[k.id], oikea = k.id === 'p-P-CityForum'
+  const osat = [...(s?.o ?? []).map((o, n) => ({ id: k.id, n, o, otsikko: k.nimi, nimi: o.k.slice(0, 2).map((x) => x[1]).join(' ja ') || 'Muu osa', tee: () => m.teeTunneli(k.id === 'asematunneli' ? { ...o, w: 3 } : o, s.l === 'ajo' ? ajo : 'kavely'), tieto: `${k.sisahuom ?? ''}Linja OpenStreetMapista, ulkonäkö ja kyltit suuntaa-antavia.` })),
+    ...(k.id.startsWith('p-') ? halli?.o ?? [] : []).map((o, n) => ({ id: 'h-' + k.id.slice(2), n, o, otsikko: `${k.nimi}, ${o.t || 'halli'}`, nimi: `Halli${o.t ? ', ' + o.t : ''}`, tee: () => m.teeTunneli(o, 'halli'), tieto: oikea ? 'Kaistat OpenStreetMapista. Ovien paikat, ruudut ja autot on kuviteltu.' : 'Kuviteltu sisätila. Kaistat, ovet ja autot eivät ole todellisia.' }))]
+  vaihda({ kohde: k, havita: m.havita, osat }, osat.findIndex((o) => o.id === id && o.n === i), paa)
+}
+async function kyytiin(asema) {
+  const d = await lataaSisat('kyyti'), m = moduuli, k = kaikki.find((a) => a.id === 'm-' + asema || METRO[a.id] === asema)
+  const osat = d.filter((x) => x.a.some((a) => a[1] === asema)).map((o) => ({ otsikko: 'Metro', nimi: `Pääteasema ${o.n}`, tee: () => m.teeKyyti(o, asema), tieto: 'Linja OpenStreetMapista, ulkonäkö suuntaa-antava.' }))
+  vaihda({ kohde: k, havita: m.havita, osat }, 0)
+}
+function vaihda(uusi, i, paa) {
+  const vanha = sisa?.nyt, o = uusi.osat[i]; if (kavely) kavely.tila.eteen = kavely.tila.kaanto = 0
+  const pohjassa = kavely && document.querySelector('.ohjaimet button:active')?.dataset.suunta
+  sisa = uusi; sisa.i = i
+  aloitaKavely('sisalla', () => (uusi.nyt = o.tee()), o.otsikko, o.tieto, paa)
+  if (pohjassa) kavely.tila.eteen = +pohjassa // Kulku jatkuu, jos nuoli on yhä pohjassa.
+  if (vanha) uusi.havita(vanha)
+  if (uusi.osat.length < 2) return
   const g = document.createElement('optgroup'); g.label = 'Siirry toiseen osaan'
-  s.osat.forEach((o, j) => { if (j !== i) g.append(new Option(s.nimi(o), `osa:${j}`)) })
+  uusi.osat.forEach((a, j) => { if (j !== i) g.append(new Option(a.nimi, `osa:${j}`)) })
   $('#opasvalinta').append(g)
 }
+const astuOsaan = (i) => vaihda(sisa, i)
+
+// Tunnelin pään jatko: painike tulee näkyviin pään lähellä, ja päähän asti kulkeva jatkaa itsestään.
+const JATKO = { katu: (n) => (/^Uloskäynti|^Ulos|terminaali/.test(n) ? n : `Kadulle: ${n}`), r: (n) => (/^Ajoväylä/.test(n) ? n : `Jatka: ${n}`), paikka: (n) => `Avaa: ${n}`, metro: () => 'Nouse metroon', asema: (n) => `Jää pois: ${n}`, umpi: () => 'Reitti päättyy tähän. Jatkoa ei ole lähteissä.' }
+function naytaJatko(dt) {
+  const e = kavely.jatko?.() ?? null, n = $('#siirry')
+  if (e?.j !== edessa?.j) { painettu = 0; n.hidden = !e; if (e) { n.textContent = JATKO[e.j[1]](e.j[2]); n.disabled = e.j[1] === 'umpi' } }
+  edessa = e
+  if (!e?.perilla || kavely.tila.eteen <= 0 || !['katu', 'r', 'paikka'].includes(e.j[1])) painettu = 0
+  else if ((painettu += dt) > 0.3) { painettu = -9; jatka(e) }
+}
+async function jatka({ j, p }) {
+  const [solmu, tyyppi, nimi, mihin] = j, s = sisa, o = s.osat[s.i]
+  try {
+    if (tyyppi === 'r') return await astu(...mihin)
+    if (tyyppi === 'metro') return await kyytiin(mihin)
+    if (tyyppi === 'paikka') return poistu(kaikki.find((k) => k.id === mihin))
+    if (tyyppi === 'asema') {
+      const id = Object.keys(METRO).find((a) => METRO[a] === nimi), d = id && (await lataaSisat('sisat'))[id].o[0].j.find((a) => a[1] === 'metro')
+      return id ? await astu(id, 0, d[0]) : poistu(kaikki.find((k) => k.id === 'm-' + nimi))
+    }
+    const paikka = mihin ?? p
+    poistu({ id: 'ulos', ryhma: s.kohde.ryhma, p: paikka, piirto: 0, vari: '#ffd166', koko: 120,
+      html: `<header><div><h2>Tulit ulos</h2><p class="kaytto">${nimi.replace(/^Ulos$/, 'Tunnelin pää')}</p></div><button data-sulje>Sulje</button></header><p>Keltainen merkki näyttää kartalla paikan, jossa olet. ${o.id.startsWith('h-') ? 'Ajoväylän tarkka linja ei ole tiedossa.' : 'Paikka on tunnelin pää kartta-aineistossa.'}</p><button class="paa" data-takaisin="${o.id}|${o.n}|${solmu}">Takaisin sisään</button>` })
+  } catch (e) { console.error(e); ilmoitus('Jatkon lataaminen ei onnistunut. Yritä uudelleen.') }
+}
+$('#siirry').onclick = () => { if (edessa) jatka(edessa) }
 $('#avaaKeksitty').onclick = () => { if (valittu) kortti.querySelector('[data-sulje]').click(); $('#keksitty').showModal() }
 $('#astu').onclick = async () => {
   const n = $('#astu'); n.disabled = true; n.textContent = 'Louhitaan kalliota…'
@@ -647,7 +685,7 @@ document.fonts?.ready.then(() => nimet.forEach((n) => { n.l = n.e.offsetWidth; l
 let edellinen = performance.now(), hitaat = 0
 renderer.setAnimationLoop((nyt) => {
   const raaka = nyt - edellinen, dt = Math.min(0.05, raaka / 1000); edellinen = nyt
-  if (kavely) { kavely.askel(dt); if (kavely.paikka) naytaPaikka(kavely.paikka()); naytaOpas(nyt); renderer.render(kavely.kohtaus, kavely.kamera); return }
+  if (kavely) { kavely.askel(dt); if (kavely.paikka) naytaPaikka(kavely.paikka()); else if (kavely.arviolla) naytaPaikka(sisa.osat[sisa.i].otsikko + (kavely.arviolla() ? ' (arvio)' : '')); naytaJatko(dt); if (!kavely) return; naytaOpas(nyt); renderer.render(kavely.kohtaus, kavely.kamera); return }
   if (lento) {
     lento.t = Math.min(1, lento.t + dt / 0.9)
     const s = 1 - (1 - lento.t) ** 3

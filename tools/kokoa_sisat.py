@@ -109,17 +109,184 @@ def lisaa(id, laji, linjat, **k):
     if v: ulos[id] = {"l": laji, "o": v}; print(id, laji, [(o["m"], len(o["s"]), [n for _, n in o["k"]]) for o in v])
     else: print("EI", id)
 uk = lambda a: [(f"Uloskäynti {s['n']}" + (f", {s['o']}" if s.get("o") else ""), s["p"]) for s in KES["sisaankaynnit"] if s["a"].startswith(a)]
-ASEMA = {"kampinmetro": "Kampi", "rautatientori": "Rautatientori", "yliopisto": "Helsingin yliopisto"}
-for k in ("yhdyskaytava", "kamppi", "kampinmetro", "rautatientori", "yliopisto"):
+ASEMA = {"asematunneli": "Rautatientori", "kampinmetro": "Kampi", "rautatientori": "Rautatientori", "yliopisto": "Helsingin yliopisto"}
+for k in ("asematunneli", "yhdyskaytava", "kamppi", "kampinmetro", "rautatientori", "yliopisto"):
     l = [[tuple(c) for c in p["c"]] for p in KES["polut"] if p["k"] == k]
-    if k in ASEMA:
+    if k in ASEMA and k != "asematunneli":
         d = max(c[2] for x in l for c in x); alue = unary_union([LineString([c[:2] for c in x]) for x in l]).buffer(30)
         l += [[tuple(c) for c in x] for x in KES["laiturit"] if LineString([c[:2] for c in x]).intersects(alue)]
     lisaa(k, "kavely", l, lisapaat=uk(ASEMA[k]) if k in ASEMA else [])
 for i, t in enumerate(TUN["jalka"]): lisaa(f"k-{i}", "kavely", [kolm(v) for v in t["v"]], lisapaat=uk(t["a"][0]) if t["a"] else [])
 for t in TUN["auto"]: lisaa("t-" + t["n"], "ajo", [kolm(v) for v in t["v"]])
 for k, v in KAU["tietunnelit"].items(): lisaa("t-" + k, "ajo", [kolm(x) for x in v])
-for n, v in PYS["luiskat"].items(): lisaa("p-" + n, "ajo", [kolm(x) for x in v], halli="Pysäköintihalli" if n != "Stockmann Helsinki" else "Kartan reitin loppu")
+for n, v in PYS["luiskat"].items():
+    v = [kolm(x) for x in v]
+    # Stockmannin väylän puuttuva loppu on sama suora katkoviiva kuin kartalla. Se merkitään suuntaa-antavaksi.
+    if n == "Stockmann Helsinki": katko = [v[1][-1], v[0][0]]; v = [v[1], katko]
+    lisaa("p-" + n, "ajo", v, halli="Pysäköintihalli")
+v = [kolm(x) for x in PYS["luiskat"]["Stockmann Helsinki"]]; ulos["p-Stockmann Helsinki"]["o"] += verkko([v[0]]); STALKU = v[0][0]
+
+# --- Hallien sisätilat. P-CityForumin kaistat ovat OpenStreetMapista, muut ovat kuviteltuja kaistoja hallin kaavakuvan sisällä.
+from shapely.ops import nearest_points
+HAL = lue("src/data/hallit.json"); VER = lue("src/data/verkosto.json")
+pari = lambda v: [(v[i], v[i + 1]) for i in range(0, len(v), 2)]
+# Kävely-yhteydet, jotka lähde vahvistaa (src/verkosto.js).
+JALAN = {"P-Eliel": ["asematunneli", "sokos", "k-9"], "P-CityForum": ["forum", "kamppi", "stockmann"], "P-Kamppi": ["kamppi"], "P-Simonkenttä": ["kamppi"], "P-Kluuvi": ["kluuvi", "yliopisto"], "Stockmann Helsinki": ["stockmann"]}
+NIMI = {"asematunneli": "Asematunneli", "sokos": "Sokos", "k-9": "Kaisantunneli", "forum": "Forum", "kamppi": "Kampin keskus", "stockmann": "Stockmann", "kluuvi": "Kluuvi", "yliopisto": "Yliopiston metroasema",
+        "citycenter": "Citycenter", "kaivotalo": "Kaivotalo", "kirjatalo": "Kirjatalo", "sahkotalo": "Sähkötalo", "fennia": "Fennia-kortteli", "rautatientori": "Rautatientorin metroasema", "kampinmetro": "Kampin metroasema", "yhdyskaytava": "Käytävä Kampin ja Forumin välillä"}
+assert TUN["jalka"][9]["n"] == ["Kaisantunneli"]
+def monik(o): return unary_union([shapely.Polygon(q[0], q[1:]).buffer(0) for q in ([[tuple(c) for c in r_] for r_ in p_] for p_ in o)])
+POHJA = {k: monik(v) for k, v in VER.items()}
+for k, v in KES["pohjat"].items():
+    v = v if isinstance(v[0][0][0], list) else [v]; POHJA[k] = monik(v)
+POHJA["kamppi"] = unary_union([shapely.Polygon([tuple(c) for c in r_]).buffer(0) for r_ in KES["terminaali"]])
+kesk = {k: (g.centroid.x, g.centroid.y) for k, g in POHJA.items()}
+for k in ("asematunneli", "k-9", "yliopisto"): q = ulos[k]["o"][0]["s"]; kesk[k] = (sum(a[0] for a in q) / len(q), sum(a[1] for a in q) / len(q))
+def aste(o):
+    n = {}
+    for a, b, *_ in o["e"]: n.setdefault(a, []).append(b); n.setdefault(b, []).append(a)
+    return n
+def tasot(n):
+    """Hallin ajokaistat kerroksittain: [(nimi, syvyys, linjat)]"""
+    if n == "P-CityForum":
+        lo, la = inv.transform(-240 + OX, -252 + OY); t = list(osm(14, lo - .0045, la - .0025, lo + .0045, la + .0025, ("transportation",))); u = []
+        for taso, d, nimi in ((-2, 8, "ylempi kerros"), (-3, 12, "alempi kerros")):
+            alue = unary_union([shapely.Polygon(pari(o["r"][0])) for o in HAL[n]["osat"] if o["d"] == d])
+            u.append((nimi, d, [[(*c, d) for c in l.coords] for _, g, q in t if q.get("service") == "parking_aisle" and q.get("brunnel") == "tunnel" and q.get("layer") == taso and g.distance(alue) < 1 for l in lines(g)]))
+        return u
+    if n in HAL: q = pari(HAL[n]["osat"][0]["r"][0])
+    else: x, y = KAU["pysakointi"][n]; q = [(x - 45, y - 20), (x + 45, y - 20), (x + 45, y + 20), (x - 45, y + 20)]  # paikkamäärä ei tiedossa
+    if math.dist(q[0], q[1]) < math.dist(q[1], q[2]): q = q[1:] + q[:1]
+    o = np.array(q[0], float); u = np.array(q[1], float) - o; v = np.array(q[3], float) - o; L, W = np.hypot(*u), np.hypot(*v); u /= L; v /= W
+    kpl = max(2, round(W / 16)); W2 = kpl * 16; o = o + v * (W - W2) / 2; k = lambda a, b: (*(o + u * a + v * b), 8)
+    kesk_ = [8] + ([L / 2] if L > 90 else []) + [L - 8]
+    return [("", 8, [[k(a, 8 + 16 * i) for a in kesk_] for i in range(kpl)] + [[k(a, 8 + 16 * i) for i in range(kpl)] for a in kesk_])]
+import numpy as np
+def halli(n):
+    os_ = []
+    for nimi, d, linjat in tasot(n):
+        for o in verkko(linjat):
+            o.pop("a"); o["k"] = []; o["j"] = []; o["t"] = nimi; o["d"] = d; os_.append(o)
+    # Saman tason palat erotetaan nimessä.
+    t = [o["t"] for o in os_]
+    for i, o in enumerate(os_):
+        if t.count(t[i]) > 1: o["t"] += f", osa {1 + t[:i].count(t[i])}"
+    ulos["h-" + n] = {"l": "halli", "o": os_}
+def ovi(n, kohti, leveys, pituus, nimi, j, osa=None):
+    """Aukko hallin seinään lähimpään kohtaan kohteen suunnassa. Palauttaa [osa, solmu]."""
+    os_ = ulos["h-" + n]["o"]; paras = None
+    for oi, o in enumerate(os_):
+        if oi != osa if osa is not None else o["d"] != os_[0]["d"]: continue
+        vali = [LineString([o["s"][a][:2], o["s"][b][:2]]) for a, b, *r_ in o["e"] if not r_]
+        alue = unary_union([v.buffer(8) for v in vali]); reuna = LineString(alue.exterior.coords); pist = Point(kohti)
+        s0 = reuna.project(pist)
+        for k in range(0, 200):
+            for m in (1, -1):
+                s_ = (s0 + m * k * 2) % reuna.length; D = reuna.interpolate(s_); v = min(range(len(vali)), key=lambda i: vali[i].distance(D)); N = vali[v].interpolate(vali[v].project(D))
+                if not 7.5 < N.distance(D) < 8.3 or any(math.dist((D.x, D.y), q) < 12 for q in o.setdefault("_d", [])): continue
+                ux, uy = (D.x - N.x) / N.distance(D), (D.y - N.y) / N.distance(D); E_ = (D.x + ux * pituus, D.y + uy * pituus)
+                if alue.distance(Point(E_)) < pituus - .5: continue
+                h = D.distance(pist) + k * .01
+                if paras is None or h < paras[0]: paras = (h, oi, v, N, D, E_)
+                break
+            else: continue
+            break
+    _, oi, v, N, D, E_ = paras; o = os_[oi]; paa = [e for e in o["e"] if len(e) == 2][v]
+    o["_d"].append((D.x, D.y)); dd = o["d"]
+    lah = min(paa, key=lambda i: math.dist(o["s"][i][:2], (N.x, N.y)))
+    if math.dist(o["s"][lah][:2], (N.x, N.y)) > 1:
+        o["s"].append([round(N.x, 1), round(N.y, 1), dd]); lah = len(o["s"]) - 1; o["e"].remove(paa); o["e"] += [[paa[0], lah], [lah, paa[1]]]
+    o["s"].append([round(E_[0], 1), round(E_[1], 1), dd]); e = len(o["s"]) - 1; o["e"].append([lah, e, leveys]); o["k"].append([e, nimi]); o["j"].append([e, *j])
+    if "a" not in o: o["a"] = [e, lah]
+    return oi, e
+for n in KAU["pysakointi"]:
+    if n != "P-Tähtitorninvuori": halli(n)  # Tähtitorninvuoren käytöstä ei ole varmaa tietoa.
+
+# Pystysuorat päät (hissit ja kierreportaat) typistetään: jatko on silloin painike niiden juurella.
+for id, v in ulos.items():
+    for o in v["o"] if v["l"] == "kavely" else []:
+        o["x"] = {}
+        for p in [i for i, q in aste(o).items() if len(q) == 1]:
+            n = aste(o); ketju = [p]; ed, h = None, p
+            while len(n[h]) <= (1 if ed is None else 2):
+                u = [q for q in n[h] if q != ed]
+                if not u: break
+                ed, h = h, u[0]; ketju.append(h)
+            pit = sum(math.dist(o["s"][a][:2], o["s"][b][:2]) for a, b in zip(ketju, ketju[1:])); ero = abs(o["s"][ketju[-1]][2] - o["s"][p][2])
+            if ero < 4 or ero < pit * .9: continue
+            pois = set(ketju[:-1]); o["e"] = [e for e in o["e"] if not pois & set(e[:2])]; o["x"][ketju[-1]] = list(o["s"][p]); o["k"] = [[ketju[-1] if i in pois else i, m] for i, m in o["k"]]
+            if pois & set(o["a"]): o["a"] = o["e"][0][:2]
+            print("  pysty", id, o["s"][p], round(pit), round(ero))
+# --- Jokaisen tunnelin pään jatko. Lajit: katu, r (toinen verkko tai halli), paikka, metro, umpi (jatkoa ei tiedetä).
+kartta = {}
+def pinta(x, y):
+    lo, la = inv.transform(x + OX, y + OY); a = (int(lo * 400), int(la * 800))
+    if a not in kartta: kartta[a] = [g for _, g, q in osm(14, lo - .0035, la - .0018, lo + .0035, la + .0018, ("transportation",)) if q.get("brunnel") != "tunnel" and q.get("class") not in ("rail", "transit")]
+    p = Point(x, y); return min((g.distance(p) for g in kartta[a]), default=99), min((Point(c).distance(p) for g in kartta[a] for l in lines(g) for c in (l.coords[0], l.coords[-1])), default=99)
+METRO = {"rautatientori": "Rautatientori", "kampinmetro": "Kamppi", "yliopisto": "Helsingin yliopisto"}
+LIITTYY = {("asematunneli", k) for k in ("forum", "sokos", "kaivotalo", "citycenter")} | {("yhdyskaytava", "forum"), ("yhdyskaytava", "kamppi"), ("yliopisto", "fennia"), ("k-10", "fennia")}
+ulkoa = [(s["p"], f"Uloskäynti {s['n']}" + (f", {s['o']}" if s.get("o") else ""), s["a"]) for s in KES["sisaankaynnit"]]
+verkot = [(id, oi, o) for id, v in ulos.items() if v["l"] != "halli" for oi, o in enumerate(v["o"])]
+halliovet, laskuri = [], {}
+for id, oi, o in verkot:
+    nap, nimet = aste(o), dict(o["k"]); o["j"] = []
+    # Väylä voi myös kulkea hallin ohi (P-Kluuvi). Silloin hallin ovi on lähimmässä kohdassa.
+    keski = min(nap, key=lambda i: math.dist(o["s"][i][:2], KAU["pysakointi"][id[2:]])) if id[:2] == "p-" and "Stock" not in id else None
+    if keski is not None and math.dist(o["s"][keski][:2], KAU["pysakointi"][id[2:]]) > 5: keski = None
+    for i in sorted(nap):
+        if len(nap[i]) != 1 and i != keski and i not in o.get("x", {}): continue
+        x, y, d = o.get("x", {}).get(i, o["s"][i]); pt = Point(x, y); j = None
+        if id[:2] == "p-":
+            n = id[2:]; oma = (math.dist((x, y), KAU["pysakointi"][n]) < 5 if n[:5] != "Stock" else math.dist((x, y), STALKU[:2]) < 1) or len(nap[i]) != 1
+            muu = next((m for m, p in KAU["pysakointi"].items() if m != n and math.dist((x, y), p) < 5), None) or (next((m for m in HAL if m != n and any(shapely.Polygon(pari(q["r"][0])).contains(pt) for q in HAL[m]["osat"])), None) if not oma else None)
+            if oma or muu or d > 3: halliovet.append((id, oi, i, n if oma or not muu else muu)); continue
+        toiset = sorted((Point(x, y).distance(LineString([q["s"][a][:2], q["s"][b][:2]])), i2, o2, min((a, b), key=lambda k: math.dist(q["s"][k][:2], (x, y)))) for i2, o2, q in verkot if (i2, o2) != (id, oi) and (i2 == id or i2[:2] != "p-") and ulos[i2]["l"] == ulos[id]["l"] for a, b, *_ in q["e"] if min(abs(q["s"][a][2] - d), abs(q["s"][b][2] - d)) < (8 if {id, i2} == {"asematunneli", "rautatientori"} else 3.5) and (i2 == id or {id, i2} != {"kamppi", "kampinmetro"} or Point(x, y).distance(LineString([q["s"][a][:2], q["s"][b][:2]])) < .5))
+        viiva, paa = pinta(x, y); ulko = min(ulkoa, key=lambda a: math.dist(a[0], (x, y))); talo = next((k for k, g in POHJA.items() if (id, k) in LIITTYY and g.distance(pt) < 7), None)
+        if toiset and toiset[0][0] < (60 if id[:2] == "t-" and paa > 4 else 6): _, i2, o2, n2 = toiset[0]; j = ["r", NIMI.get(i2, nimet.get(i, "Tunneli jatkuu")) if i2 != id else "Tunneli jatkuu", [i2, o2, n2]]
+        elif id == "kamppi" and d == 5 and POHJA["kamppi"].distance(pt) < 12: j = ["katu", "Bussiterminaali"]
+        elif talo: j = ["paikka", NIMI[talo], talo]
+        elif d >= 15 and id in METRO: j = ["metro", f"Metrolaituri", METRO[id]]
+        elif d >= 15 and TUN["jalka"][int(id[2:])]["a"]: j = ["metro", "Metrolaituri", TUN["jalka"][int(id[2:])]["a"][0]]
+        elif math.dist(ulko[0], (x, y)) < 25: j = ["katu", ulko[1]]
+        elif (d <= 5.5 and viiva < 6.5) or paa < 2.5 or id[:2] == "t-" and paa < 6: j = ["katu", re.sub(r", \w+(pää)$", "", nimet.get(i) or katu(x, y) or "Ulos")]
+        else: j = ["umpi", "Reitti päättyy"]
+        o["j"].append([i, *j]); laskuri[j[0]] = laskuri.get(j[0], 0) + 1
+        if j[0] in ("umpi", "paikka", "r", "metro"): print("  pää", id, oi, i, o["s"][i], j, round(viiva, 1), round(paa, 1))
+for id, oi, i, h in halliovet:
+    o = ulos[id]["o"][oi]; kadut = [q for q in o["j"] if q[1] == "katu"]
+    nimi = "Ajoväylä" + (": " + kadut[0][2] if len(kadut) == 1 else ""); os_ = ulos["h-" + h]["o"]
+    oma = id == "p-" + h; pari_ = next(((hi, q[0]) for hi, q_ in enumerate(os_) for q in q_["j"] if q[1] == "r" and q[2] == nimi), None)
+    kohti = o["s"][i][:2] if h == "P-CityForum" or not kadut else o["s"][kadut[0][0]][:2]
+    hi, e = pari_ if pari_ and not oma else ovi(h, kohti, 3.2, 7, nimi, ["r", nimi, [id, oi, i]])
+    nn = "Pysäköintihalli" if oma else h
+    o["j"].append([i, "r", nn, [f"h-{h}", hi, e]]); o["k"] = [q for q in o["k"] if q[0] != i] + [[i, nn]]; print("  halli", id, oi, o["s"][i], "->", h, hi, e, nimi)
+for n in HAL | {"Rokkiparkki": 0}:
+    for k in JALAN.get(n, []): ovi(n, kesk[k], 1.3, 3, NIMI[k], ["r" if k in ulos and k != "kamppi" else "paikka", NIMI[k], k])
+# Kerrosten välinen ajoluiska: OpenStreetMap ei näytä sen paikkaa, joten ovi on suuntaa-antava.
+for hi, o in enumerate(ulos["h-P-CityForum"]["o"]):
+    if hi and o["d"] == 12:
+        x = o["s"][0][:2]; a = ovi("P-CityForum", x, 3.2, 7, o["t"].capitalize(), ["r", o["t"].capitalize(), None]); b = ovi("P-CityForum", x, 3.2, 7, "Ylempi kerros", ["r", "Ylempi kerros", ["h-P-CityForum", *a]], hi)
+        next(q for q in ulos["h-P-CityForum"]["o"][a[0]]["j"] if q[0] == a[1])[3] = ["h-P-CityForum", *b]
+# Halleihin, joiden ajoväylää ei ole kartalla, tehdään ovi ylläpitäjän ilmoittamalle kadulle.
+for n, kadunnimi, p in (("P-Resiina", "Ratavartijankatu", "Ratavartijankatu 3"), ("Aimo Park Vallila", "Elimäenkatu", "Elimäenkatu 15"), ("Kauppakeskus Ristikko parkkihalli", "Ajomiehentie", "Ajomiehentie 1"), ("Veturiparkki", "Ratapihantie", None)):
+    p = PYS["paikat"][p] if p else KAU["pysakointi"][n]; ovi(n, p, 3.2, 7, "Ajoväylä: " + kadunnimi, ["katu", kadunnimi, list(p)])
+for id, v in ulos.items():
+    for o in v["o"]:
+        # Opasteiden nimet sen mukaan, mihin pää vie.
+        jatko = {q[0]: q for q in o["j"]}; oli = {q[0] for q in o["k"]}
+        o["k"] = [[i, jatko[i][2] if i in jatko and jatko[i][1] in ("r", "paikka", "metro") and v["l"] != "halli" else m] for i, m in o["k"] if i not in jatko or jatko[i][1] != "umpi"]
+        o["k"] += [[q[0], q[2]] for q in o["j"] if q[0] not in oli and q[1] in ("r", "paikka")]
+        o["k"] = [q for i, q in enumerate(o["k"]) if q[1] not in [x[1] for x in o["k"][:i]]]
+        o.pop("x", None); o.pop("_d", None); o.pop("d", None)
+        if "a" not in o: a, b = o["e"][0][:2]; o["a"] = [a, b]
+# Kävelyovi toiseen verkkoon vie sen lähimpään päähän.
+for id, v in ulos.items():
+    for oi, o in enumerate(v["o"]):
+        for q in o["j"]:
+            if q[1] == "r" and isinstance(q[3], str):
+                x = o["s"][q[0]]; q[3] = min((math.dist(x[:2], t[:2]), [q[3], a, b]) for a, w in enumerate(ulos[q[3]]["o"]) for b, t in enumerate(w["s"]))[1]
+o = ulos["p-Stockmann Helsinki"]["o"][0]; o["arvio"] = [min(range(len(o["s"])), key=lambda i: math.dist(o["s"][i][:2], p[:2])) for p in katko]
+print("päiden jatkot", laskuri, "hallin ovia", len(halliovet))
 json.dump(ulos, open(os.path.join(juuri, "public", "data", "sisat.json"), "w"), separators=(",", ":"), ensure_ascii=False)
 
 # --- Metron kyyti: lyhin reitti rataverkossa pääteasemalta toiselle
