@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="t" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d4650"/><stop offset="1" stop-color="#12303a"/></linearGradient>
+    <radialGradient id="h" cx="256" cy="400" r="250" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ff7a1a" stop-opacity=".75"/><stop offset=".55" stop-color="#ff7a1a" stop-opacity=".22"/><stop offset="1" stop-color="#ff7a1a" stop-opacity="0"/></radialGradient>
+    <radialGradient id="v" cx="256" cy="420" r="120" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff3cf"/><stop offset=".5" stop-color="#ffd166"/><stop offset="1" stop-color="#ff8a2a"/></radialGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#t)"/>
+  <!-- Siluetti: kupolikirkko ja taloja -->
+  <path fill="#a9dcdc" d="M0 244V180H62V150H118V196H150V168H168L179 138L190 168H204V146H210C210 108 232 92 251 88V54H261V88C280 92 302 108 302 146H308V168H322L333 138L344 168H362V196H386V132H440V172H512V244Z"/>
+  <rect y="238" width="512" height="274" fill="#081214"/>
+  <rect y="238" width="512" height="274" fill="url(#h)"/>
+  <rect y="234" width="512" height="12" fill="#e6f7f6"/>
+  <!-- Hehkuva tunneli ja raiteet -->
+  <path fill="url(#v)" d="M136 512V408A120 120 0 0 1 376 408V512Z"/>
+  <path fill="none" stroke="#ff7a1a" stroke-width="22" d="M136 520V408A120 120 0 0 1 376 408V520"/>
+  <path fill="#0b1719" d="M240 418H248L214 512H178ZM264 418H272L334 512H298Z"/>
+</svg>
