@@ -109,3 +109,5 @@ dd ul{padding-left:18px}
 #siirry{position:fixed;left:16px;right:16px;bottom:calc(184px + env(safe-area-inset-bottom));max-width:420px;min-height:52px;margin:auto;background:var(--valo);border-color:var(--valo);color:#1b1503;font-size:17px;font-weight:700}
 #siirry:disabled{background:#13262af2;color:var(--teksti);border-color:var(--reuna);opacity:1}
 #siirry:not([hidden])+#vihje{display:none}
+#pikkukartta{position:fixed;right:12px;padding:0;min-height:0;min-width:0;line-height:0;border:2px solid var(--reuna);border-radius:12px;overflow:hidden;background:#16262a;opacity:.94}
+#pikkukartta canvas{position:static;display:block}

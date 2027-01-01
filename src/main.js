@@ -1,3 +1,4 @@
+import { teePikkukartta } from './pikkukartta.js'
 import '@fontsource-variable/archivo/wdth.css'
 import './tyyli.css'
 import * as THREE from 'three'
@@ -120,7 +121,7 @@ function paksuViiva(r, linjat, leveys, peitto, vari = luokat[r].vari) {
 async function lataaKaupunki() {
   const v = await fetch('/data/kaupunki.json')
   if (!v.ok) throw new Error(v.status)
-  const d = await v.json()
+  const d = await v.json(); pikkukartta.kaupunki = d
   // Meri ja rannat
   const vesi = yhdista(d.vesi.map((r) => levy(r.map(parit), -1, 0.5)))
   const vm = new THREE.Mesh(vesi, new THREE.MeshBasicMaterial({ color: '#12303a', transparent: true, opacity: 0.55, depthWrite: false })); vm.renderOrder = -2; kohtaus.add(vm)
@@ -539,9 +540,11 @@ addEventListener('pointerup', (e) => {
 
 // Kävely
 let kavely = null, missa = ''
+const pikkukartta = teePikkukartta($('#pikkukartta'), data.tiet)
 const kavelyt = {}
 // Opasteet päivitetään neljästi sekunnissa, nuoli joka kuvassa.
-let opasAika = 0
+let opasAika = 0, maalit = []
+const naytaPikkukartta = (nyt) => { const p = kavely.kamera.position, n = $('#opasvalinta').value; pikkukartta.paivita(nyt, p.x, -p.z, -(kavely.suunta?.() ?? kavely.kamera.rotation.y), n && maalit.find((m) => m.n === n)?.p) }
 const teksti = (s, t) => { const e = $(s); if (e.textContent !== t) e.textContent = t }
 function naytaOpas(nyt) {
   if (nyt - opasAika < 200) return
@@ -572,6 +575,14 @@ function aloitaKavely(laji, tee, nimi, tieto, paa) {
   for (const s of ['#otsikko', '#tyokalut', '#nimet', '#kadunnimet', '#kierto', '#kohdelista', '#oma']) $(s).hidden = true
   $('#elevihje')?.remove(); $('#kavelytila').hidden = false; $('#vihje').hidden = false
   $('#opas').style.top = `${Math.max(84, $('.ylapalkki').offsetHeight - 6)}px`
+  const o = laji === 'sisalla' ? sisa.osat[sisa.i] : null
+  if (o?.linja) { const l = parit(o.linja.v.flatMap((v, i) => (i % 3 === 2 ? [] : [v]))); pikkukartta.aloita({ metro: true, linjat: [l], asemat: (maalit = o.linja.a.map(([m, n]) => ({ n, p: l[Math.round((m / o.linja.m) * (l.length - 1))] }))) }) }
+  else if (o) { maalit = o.o.k.map(([i, n]) => ({ n, p: o.o.s[i] })); pikkukartta.aloita({ linjat: o.o.e.map(([a, b]) => [o.o.s[a], o.o.s[b]]) }) }
+  else {
+    const alue = []; maalit = kavely.opastus.lista.map((k) => ({ n: k.nimi, p: [k.x, -k.z] }))
+    for (let x = -36; x < 36; x += 0.5) for (let z = -38; z < 38; z += 0.5) if (kavely.vapaa(x, z)) alue.push([x, -z])
+    pikkukartta.aloita({ alue, ruutu: 0.5, linjat: [alue] })
+  }
 }
 function poistu(k) {
   const s = sisa && kavely === sisa.nyt ? sisa : null
@@ -608,7 +619,7 @@ async function astu(id, i, paa) {
 }
 async function kyytiin(asema) {
   const d = await lataaSisat('kyyti'), m = moduuli, k = kaikki.find((a) => a.id === 'm-' + asema || METRO[a.id] === asema)
-  const osat = d.filter((x) => x.a.some((a) => a[1] === asema)).map((o) => ({ otsikko: 'Metro', nimi: `Pääteasema ${o.n}`, tee: () => m.teeKyyti(o, asema), tieto: 'Linja OpenStreetMapista, ulkonäkö suuntaa-antava.' }))
+  const osat = d.filter((x) => x.a.some((a) => a[1] === asema)).map((o) => ({ linja: o, otsikko: 'Metro', nimi: `Pääteasema ${o.n}`, tee: () => m.teeKyyti(o, asema), tieto: 'Linja OpenStreetMapista, ulkonäkö suuntaa-antava.' }))
   vaihda({ kohde: k, havita: m.havita, osat }, 0)
 }
 function vaihda(uusi, i, paa) {
@@ -685,7 +696,7 @@ document.fonts?.ready.then(() => nimet.forEach((n) => { n.l = n.e.offsetWidth; l
 let edellinen = performance.now(), hitaat = 0
 renderer.setAnimationLoop((nyt) => {
   const raaka = nyt - edellinen, dt = Math.min(0.05, raaka / 1000); edellinen = nyt
-  if (kavely) { kavely.askel(dt); if (kavely.paikka) naytaPaikka(kavely.paikka()); else if (kavely.arviolla) naytaPaikka(sisa.osat[sisa.i].otsikko + (kavely.arviolla() ? ' (arvio)' : '')); naytaJatko(dt); if (!kavely) return; naytaOpas(nyt); renderer.render(kavely.kohtaus, kavely.kamera); return }
+  if (kavely) { kavely.askel(dt); if (kavely.paikka) naytaPaikka(kavely.paikka()); else if (kavely.arviolla) naytaPaikka(sisa.osat[sisa.i].otsikko + (kavely.arviolla() ? ' (arvio)' : '')); naytaJatko(dt); if (!kavely) return; naytaOpas(nyt); naytaPikkukartta(nyt); renderer.render(kavely.kohtaus, kavely.kamera); return }
   if (lento) {
     lento.t = Math.min(1, lento.t + dt / 0.9)
     const s = 1 - (1 - lento.t) ** 3

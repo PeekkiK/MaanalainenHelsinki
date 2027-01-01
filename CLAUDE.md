@@ -11,6 +11,7 @@ Selaimessa toimiva 3D-esitys. Tämä ei ole peli.
 - Kaupunki läpikuultavana, tilat hehkuvat alla omilla syvyyksillään.
 - Napautus kertoo kohteen nimen, käytön, rakennusvuoden, pääseekö sinne ja mistä tieto on.
 - Avoimissa käytävissä voi kävellä. Kävellessä näkyvät suunta ja opasteet.
+- Kävellessä, ajaessa ja metrossa näkyy koko ajan pieni yleiskartta (omistajan pyyntö 1.1.2027): `src/pikkukartta.js`. Huoltotunnelia ei piirretä siihen.
 - Sivu avautuu ydinkeskustaan, ei koko kaupunkiin (omistajan pyyntö 1.1.2027).
 
 ## Vaiheet

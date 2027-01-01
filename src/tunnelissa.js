@@ -344,6 +344,7 @@ export function teeKyyti(linja, asema) {
       if (tila.eteen && !tila.kaanto) { katse *= Math.exp(-dt * 1.2); nyokky *= Math.exp(-dt * 1.2) }
       s = Math.max(5, Math.min(linja.m - 5, s + v * suunta * dt)); tahtaa()
     },
+    suunta: () => kamera.rotation.y - katse, // Kulkusuunta ilman pään kääntöä.
     jatko() { const a = linja.a.find(([m]) => Math.abs(m - s) < 70); return a && Math.abs(v) < 1.5 ? { j: [0, 'asema', a[1]], d: 1 } : null },
     paikka() { const a = linja.a.find(([m]) => Math.abs(m - s) < 70); return a ? `Metroasema ${a[1]}` : 'Metron kyydissä' },
     opastus: {
