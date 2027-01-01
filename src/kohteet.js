@@ -1,4 +1,6 @@
 // Kohteiden tiedot. Jokaisella arvolla on lähde. Puuttuvaa tietoa ei arvata.
+import { KAUP, WF } from './verkosto.js'
+
 export const W = (nimi, polku) => ({ nimi: `Wikipedia: ${nimi}`, url: `https://en.wikipedia.org/wiki/${polku}` })
 export const PK = { nimi: 'Palvelukartta', url: 'https://palvelukartta.hel.fi' }
 const REK = { nimi: 'Helsingin rakennustiedot', url: 'https://kartta.hel.fi' }
@@ -74,5 +76,66 @@ export const kohteet = [
     paasy: 'Kyllä, aukioloaikoina.',
     muoto: 'Piirretty maanpäällisen rakennuksen pohjan mukaan. Maanalaisen osan rajat voivat poiketa siitä.',
     lahteet: [REK, W('Kluuvi shopping centre', 'Kluuvi_shopping_centre'), { nimi: 'kluuvi.fi', url: 'https://www.kluuvi.fi/en/info' }],
+  },
+  {
+    id: 'sokos', ryhma: 'keskusta', nimi: 'Sokos', lyhyt: 'Sokos', vari: '#7ecb6f',
+    kaytto: 'Tavaratalon maanalainen kerros', vuosi: null, vuosiHuom: '', piirto: 5, tasot: [5],
+    syvyys: null, syvyysTila: 'puuttuu', syvyysHuom: '',
+    paasy: 'Kyllä, aukioloaikoina.',
+    tilanne: ['Ruokakauppa', 'Kellarikerroksessa on S-market, johon pääsee Asematunnelista.'],
+    muoto: 'Piirretty maanpäällisen rakennuksen pohjan mukaan. Maanalaisen osan rajat voivat poiketa siitä, ja kerrosten syvyys on suuntaa-antava.',
+    lahteet: [KAUP, WF('Asematunneli', 'Asematunneli_(Helsinki)'), REK, OSM],
+  },
+  {
+    id: 'citycenter', ryhma: 'keskusta', nimi: 'Citycenter', lyhyt: 'Citycenter', vari: '#ffb454',
+    kaytto: 'Kauppakeskuksen maanalaiset kerrokset', vuosi: '1967', vuosiHuom: '', piirto: 5, tasot: [5, 10],
+    syvyys: null, syvyysTila: 'puuttuu', syvyysHuom: '',
+    paasy: 'Kyllä, aukioloaikoina.',
+    tilanne: ['Kaksi kerrosta maan alla', 'Ylempi liittyy Asematunneliin. Alemmasta on käytävä metroaseman lippuhallin Kompassiaukiolle.'],
+    muoto: 'Piirretty maanpäällisen rakennuksen pohjan mukaan. Maanalaisen osan rajat voivat poiketa siitä, ja kerrosten syvyys on suuntaa-antava.',
+    lahteet: [KAUP, { nimi: 'Helsingin kaupunginmuseo', url: 'https://hkm.finna.fi/Record/hkm.750A77D4-3C39-459E-8AD9-18FC4DF774F6' }, REK],
+  },
+  {
+    id: 'kaivotalo', ryhma: 'keskusta', nimi: 'Kaivotalo', lyhyt: 'Kaivotalo', vari: '#d9a5ff',
+    kaytto: 'Liiketalo, josta on käytävä Asematunneliin', vuosi: '1955', vuosiHuom: 'Talon valmistumisvuosi rakennusrekisterissä.', piirto: 5, tasot: [5],
+    syvyys: null, syvyysTila: 'puuttuu', syvyysHuom: '',
+    paasy: 'Kyllä, liikkeiden aukioloaikoina.',
+    muoto: 'Piirretty maanpäällisen rakennuksen pohjan mukaan. Maanalaisen osan rajat voivat poiketa siitä, ja kerrosten syvyys on suuntaa-antava.',
+    lahteet: [WF('Asematunneli', 'Asematunneli_(Helsinki)'), REK, OSM],
+  },
+  {
+    id: 'stockmann', ryhma: 'keskusta', nimi: 'Stockmann', lyhyt: 'Stockmann', vari: '#8fd0ff',
+    kaytto: 'Tavaratalon maanalaiset kerrokset', vuosi: '1930', vuosiHuom: 'Tavaratalon avausvuosi. Ruokaosasto laajennettiin maan alla vuonna 2010.', piirto: 4, tasot: [4, 8, 12],
+    syvyys: null, syvyysTila: 'puuttuu', syvyysHuom: '',
+    paasy: 'Kyllä, aukioloaikoina.',
+    tilanne: ['Kolme kerrosta maan alla', 'Alimmassa on ruokaosasto Herkku, joka jatkuu myös viereisten katujen ja talojen alle. Sitä laajennusta ei ole piirretty, koska sen rajoja ei löytynyt. Suoraa käytävää Asematunneliin ei ole piirretty, koska lähteet ovat siitä eri mieltä.'],
+    muoto: 'Piirretty maanpäällisen rakennuksen pohjan mukaan. Maanalaisen osan rajat voivat poiketa siitä, ja kerrosten syvyys on suuntaa-antava.',
+    lahteet: [WF('Stockmannin tavaratalo', 'Stockmannin_Helsingin_keskustan_tavaratalo'), KAUP, REK],
+  },
+  {
+    id: 'kirjatalo', ryhma: 'keskusta', nimi: 'Akateeminen kirjakauppa, Kirjatalo', lyhyt: 'Kirjatalo', vari: '#f2c6a0',
+    kaytto: 'Kirjakaupan maanalainen kerros', vuosi: '1969', vuosiHuom: 'Talon valmistumisvuosi rakennusrekisterissä.', piirto: 5, tasot: [5],
+    syvyys: null, syvyysTila: 'puuttuu', syvyysHuom: '',
+    paasy: 'Kyllä, aukioloaikoina.',
+    muoto: 'Piirretty maanpäällisen rakennuksen pohjan mukaan. Maanalaisen osan rajat voivat poiketa siitä, ja kerrosten syvyys on suuntaa-antava.',
+    lahteet: [WF('Stockmannin tavaratalo', 'Stockmannin_Helsingin_keskustan_tavaratalo'), KAUP, REK],
+  },
+  {
+    id: 'sahkotalo', ryhma: 'keskusta', nimi: 'Sähkötalo', lyhyt: 'Sähkötalo', vari: '#7fe0a8',
+    kaytto: 'Liiketiloja Kampin keskuksen vieressä', vuosi: '1972', vuosiHuom: 'Rakennusrekisterin mukaan. Liiketilat avattiin vuonna 2007.', piirto: 5, tasot: [5],
+    syvyys: null, syvyysTila: 'puuttuu', syvyysHuom: '',
+    paasy: 'Kyllä, liikkeiden aukioloaikoina.',
+    tilanne: ['Kaupat', 'Alakerrassa on Lidl ja apteekki.'],
+    muoto: 'Piirretty maanpäällisen rakennuksen pohjan mukaan. Maanalaisen osan rajat voivat poiketa siitä, ja kerrosten syvyys on suuntaa-antava.',
+    lahteet: [WF('Sähkötalo', 'S%C3%A4hk%C3%B6talo'), KAUP, REK, OSM],
+  },
+  {
+    id: 'fennia', ryhma: 'keskusta', nimi: 'Fennia-kortteli', lyhyt: 'Fennia', vari: '#ff9fb0',
+    kaytto: 'Liiketiloja, ravintoloita ja elokuvateatteri', vuosi: null, vuosiHuom: 'Korttelin talot ovat eri vuosilta.', piirto: 5, tasot: [5, 10],
+    syvyys: null, syvyysTila: 'puuttuu', syvyysHuom: '',
+    paasy: 'Kyllä, liikkeiden aukioloaikoina.',
+    tilanne: ['Kaksi kerrosta maan alla', 'Korttelista on suora tunneli Yliopiston metroasemalle. Tieto kerroksista on vuoden 2018 kartoituksesta.'],
+    muoto: 'Piirretty maanpäällisen rakennuksen pohjan mukaan. Maanalaisen osan rajat voivat poiketa siitä, ja kerrosten syvyys on suuntaa-antava.',
+    lahteet: [{ nimi: 'Fennia-kortteli', url: 'https://fenniakortteli.fi/kiinteisto/helsinki-kluuvi-mikonkatu-17-b' }, KAUP, WF('Helsingin yliopiston metroasema', 'Helsingin_yliopiston_metroasema'), REK],
   },
 ]

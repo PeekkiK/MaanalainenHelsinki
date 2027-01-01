@@ -47,4 +47,6 @@ vaikka yksittäiset lähteet olisivat julkisia.
   todellista syvyyttä, ajo-ohjetta eikä kävelyä. Uutiskuvia ei jäljennetä: linja on OpenStreetMapista.
 - Pysäköintihallit piirretään tiloina (omistajan pyyntö 1.1.2027): P-CityForum OpenStreetMapin asiakaskaistoista, muut kaavakuvina paikkamäärän mukaan
   (`tools/kokoa_hallit.py`). Kortti kertoo, kumpi on kyseessä. Hallin muodon yhteydessä ei mainita väestönsuojakäyttöä.
+- Keskustan verkosto (omistajan pyyntö 1.1.2027) koostuu yleisölle avoimista tiloista: `src/verkosto.js`. Yhteys vain, jos lähde vahvistaa sen.
+  Pohjat ovat maanpäällisten talojen pohjia (`tools/kokoa_verkosto.py`), ei mitattuja kellarikerroksia.
 - Yleisölle avoimet tilat ja yleiset väestönsuojat pisteinä ovat mukana.

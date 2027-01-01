@@ -3,6 +3,8 @@ import './tyyli.css'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import data from './data/keskusta.json'
+import pohjat from './data/verkosto.json'
+import { kaikkiViivat, naapuririvi, naapurit, verkostokohde } from './verkosto.js'
 import { kohteet } from './kohteet.js'
 import { ryhmat as luokat, teeKohteet } from './kaupunkikohteet.js'
 import { LineSegments2 } from 'three/addons/lines/LineSegments2.js'
@@ -71,6 +73,7 @@ for (const k of kohteet) {
   if (k.id === 'asematunneli') tila = yhdista(data.kavely.alueet.map((a) => levy(a, -k.piirto, 3)))
   if (asemaNimi[k.id]) tila = levy(data.asemat[asemaNimi[k.id]], -k.piirto, 7)
   if (data.pohjat[k.id]) tila = levy(data.pohjat[k.id], -k.piirto, 4)
+  if (pohjat[k.id]) tila = yhdista(pohjat[k.id].flatMap((r) => k.tasot.map((t) => levy(r, -t, 3))))
   if (tila) hehku(k.id, [tila], k.vari, 0.16)
   if (k.id === 'kamppi' && data.terminaali) hehku(k.id, [levy(data.terminaali, -6, 4)], k.vari, 0.3)
   const kehys = new THREE.Box3()
@@ -182,7 +185,7 @@ async function lataaKaupunki() {
 // Nimet
 const kaikki = [...kohteet], piilossa = new Set()
 let nimet = []
-const jarjestys = ['asematunneli', 'j-Lentoasema', 'm-Vuosaari', 'm-Kivenlahti', 'm-Mellunmäki', 'm-Tapiola', 'm-Itäkeskus', 'rautatientori', 'm-Matinkylä', 't-vuosaari', 'kampinmetro', 'yliopisto', 'kamppi', 'forum', 'kluuvi', 'yhdyskaytava']
+const jarjestys = ['asematunneli', 'j-Lentoasema', 'm-Vuosaari', 'm-Kivenlahti', 'm-Mellunmäki', 'm-Tapiola', 'm-Itäkeskus', 'rautatientori', 'm-Matinkylä', 't-vuosaari', 'kampinmetro', 'yliopisto', 'kamppi', 'forum', 'kluuvi', 'stockmann', 'citycenter', 'sokos', 'fennia', 'sahkotalo', 'kaivotalo', 'kirjatalo', 'yhdyskaytava']
 const luokkajarjestys = ['metro', 'juna', 'tie', 'kulttuuri', 'liikunta', 'keskusta', 'pysakointi', 'suoja', 'kavely']
 const sija = (k) => { const i = jarjestys.indexOf(k.id); return i < 0 ? 100 + luokkajarjestys.indexOf(k.ryhma) : i }
 function teeNimet() {
@@ -235,7 +238,7 @@ function paivitaNimet() {
   if (suojamerkit) suojamerkit.material.size = matka > 9000 ? 14 : matka > 2500 ? 20 : 30
   rengas.visible = !!valittu && valittu.ryhma === 'suoja'; if (rengas.visible) rengas.position.set(valittu.p[0], 0, -valittu.p[1])
   for (const n of nimet) {
-    let nakyy = !piilossa.has(n.k.ryhma) && (valittu ? valittu === n.k : luokkajarjestys.indexOf(n.k.ryhma) < raja), r, x, y
+    let nakyy = !piilossa.has(n.k.ryhma) && (valittu ? valittu === n.k || lahella.has(n.k) : luokkajarjestys.indexOf(n.k.ryhma) < raja), r, x, y
     if (nakyy) {
       const p = ruudulla(n.k)
       if (p) {
@@ -350,17 +353,31 @@ function reittirivi(tyyppi, otsikko, l, huom) {
 }
 function varita() {
   for (const [id, l] of Object.entries(ryhmat)) for (const o of l) {
-    const oma = valittu?.id === id
-    o.material.opacity = (o.isMesh ? o.userData.peitto * (oma ? 1.7 : 1) : oma ? 1 : 0.75) * (valittu && !oma ? 0.35 : 1)
+    const oma = valittu?.id === id, vieressa = [...lahella].some((k) => k.id === id)
+    o.material.opacity = (o.isMesh ? o.userData.peitto * (oma ? 1.7 : 1) : oma ? 1 : 0.75) * (valittu && !oma && !vieressa ? 0.35 : 1)
     o.visible = !piilossa.has(kaikki.find((k) => k.id === id).ryhma)
+  }
+}
+// Valitun kohteen yhteydet: katkoviiva paikasta toiseen. Viiva kertoo yhteyden, ei reittiä.
+let lahella = new Set(), yhteysviiva = null
+function naytaYhteydet(k, l) {
+  lahella = new Set(k?.verkosto ?? l.map((n) => n.k).filter(Boolean))
+  if (yhteysviiva) { alla.remove(yhteysviiva); yhteysviiva.geometry.dispose(); yhteysviiva.material.dispose(); yhteysviiva = null }
+  const parit = k?.verkosto ? kaikkiViivat(kaikki) : [...lahella].map((n) => [k, n]); if (!parit.length) return
+  const v = parit.flatMap(([a, b]) => pilko([[...a.p, a.piirto - 2], [...b.p, b.piirto - 2]], 9, 7)).flatMap(([a, b]) => [a[0], -a[2], -a[1], b[0], -b[2], -b[1]])
+  const g = new LineSegmentsGeometry(); g.setPositions(v)
+  yhteysviiva = new LineSegments2(g, new LineMaterial({ color: '#ffffff', linewidth: 3, transparent: true, opacity: 0.95, depthTest: false, depthWrite: false })); yhteysviiva.renderOrder = 4; alla.add(yhteysviiva)
+  if (!k.linjat && !k.verkosto && !k.reitit) {
+    const r = new THREE.Box2().setFromPoints([k, ...lahella].map((n) => new THREE.Vector2(...n.p))), c = r.getCenter(new THREE.Vector2()), s = r.getSize(new THREE.Vector2())
+    k.katse = [c.x, c.y]; k.koko = Math.max(190, s.x * 1.15, s.y)
   }
 }
 function valitse(k) {
   lopetaKompassi()
-  suojaviiva.visible = !!k?.html
+  suojaviiva.visible = k?.ryhma === 'suoja' && !!k.html
   if (k && !valittu) paluu = { p: kamera.position.clone(), t: ohjain.target.clone() }
   if (k && piilossa.has(k.ryhma)) vaihdaRyhma(k.ryhma)
-  valittu = k; varita(); naytaReitit(k)
+  valittu = k; const vieressa = k ? naapurit(kaikki, k) : []; naytaYhteydet(k, vieressa); varita(); naytaReitit(k)
   for (const a of kaikki) if (a.viiva) a.viiva.material.linewidth = a === k ? 5 : 2
   $('#kohdelista').hidden = $('#tyokalut').hidden = !!k; $('#otsikko').hidden = !!k; merkki.visible = !!k && !k.piste && !k.linjat && !k.alue && !k.halli && k.ryhma !== 'keskusta'; kortti.hidden = !k
   $('#oma').hidden = !!k
@@ -371,14 +388,14 @@ function valitse(k) {
   kortti.innerHTML = `<header><div><h2>${k.nimi}</h2><p class="kaytto">${k.kaytto}</p></div><button data-sulje>Sulje</button></header>
     ${k.kavely ? '<button class="paa" data-kavele>Kävele tunnelissa</button>' : ''}
     <div class="sisus${k.piste || k.pinta ? ' levea' : ''}">${k.piste || k.pinta ? '' : `<div class="mitta" aria-hidden="true"><s></s><b class="${k.syvyysTila === 'lahde' ? '' : 'arvio'}" style="top:${(k.piirto / 50) * 100}%"></b><em>${k.syvyysTila === 'lahde' ? 'lähteestä' : k.syvyysTila === 'puuttuu' ? 'arvio' : 'epävarma'}</em></div>`}
-    <dl>${syv}${k.halli ? rivi('Paikkoja', k.halli.kpl, k.halli.huom) : ''}${rivi('Rakennettu tai avattu', k.vuosi ?? 'Ei tiedossa', k.vuosiHuom)}${rivi('Pääseekö sinne', k.paasy)}${k.tilanne ? rivi('Tilanne', ...k.tilanne) : ''}${k.reitit ? reittirivi('ajo', 'Autolla', k.reitit.ajo, k.reitit.ajoHuom) + reittirivi('kavely', 'Kävellen', k.reitit.kavely, k.reitit.kavelyHuom) : ''}${rivi('Muodon tarkkuus', k.muoto)}</dl></div>${k.suojaohje ? suojaohje : ''}
+    <dl>${syv}${k.halli ? rivi('Paikkoja', k.halli.kpl, k.halli.huom) : ''}${rivi('Rakennettu tai avattu', k.vuosi ?? 'Ei tiedossa', k.vuosiHuom)}${rivi('Pääseekö sinne', k.paasy)}${k.tilanne ? rivi('Tilanne', ...k.tilanne) : ''}${k.reitit ? reittirivi('ajo', 'Autolla', k.reitit.ajo, k.reitit.ajoHuom) + reittirivi('kavely', 'Kävellen', k.reitit.kavely, k.reitit.kavelyHuom) : ''}${vieressa.length ? naapuririvi(vieressa) : ''}${rivi('Muodon tarkkuus', k.muoto)}</dl></div>${k.suojaohje ? suojaohje : ''}
     <p class="lahteet"><span>Lähteet:</span>${(k.lahteet ?? []).map((l) => `<a href="${l.url}" target="_blank" rel="noopener">${l.nimi}</a>`).join('')}</p>`
   if (k.html) kortti.innerHTML = k.html
   kortti.scrollTop = 0
   $('#kierto').style.bottom = `${Math.min(kortti.offsetHeight, innerHeight * 0.6) + 12}px`; $('#elevihje')?.remove()
-  const e = Math.max(260, (k.koko ?? 170) * (k.linjat ? k.vali ?? 3.6 : k.katse ? k.vali ?? (k.koko > 450 ? 3.7 : 3) : 2.1))
+  const e = Math.max(260, (k.koko ?? 170) * (k.linjat ? k.vali ?? 3.6 : k.katse ? k.vali ?? (k.koko > 450 ? 3.7 : k.ryhma === 'keskusta' || k.ryhma === 'metro' ? 2.6 : 3) : 2.1))
   const s = kamera.position.clone().sub(ohjain.target).normalize(); s.y = Math.min(Math.max(s.y, 0.35), 0.75)
-  if (k.html) s.setFromSphericalCoords(1, 0.4, ohjain.getAzimuthalAngle())
+  if (k.html && !k.verkosto) s.setFromSphericalCoords(1, 0.4, ohjain.getAzimuthalAngle())
   const kohti = paikka(k, liioittelu(e)); if (k.katse) kohti.set(k.katse[0], 0, -k.katse[1])
   s.normalize()
   // Kortti peittää alaosan, joten kohde nostetaan näkyvän alueen keskelle.
@@ -386,6 +403,8 @@ function valitse(k) {
   lenna(kohti.add(new THREE.Vector3(0, -e * 0.17, 0)), e, s.normalize())
 }
 kortti.addEventListener('click', (e) => {
+  const kohde = e.target.closest('[data-kohde]')?.dataset.kohde
+  if (kohde) return valitse(kaikki.find((k) => k.id === kohde))
   if (e.target.closest('[data-sulje]')) { valitse(null); if (paluu) lenna(paluu.t, paluu.p.distanceTo(paluu.t), paluu.p.clone().sub(paluu.t).normalize()); paluu = null }
   if (e.target.closest('[data-kavele]')) tunneliin()
   if (e.target.closest('[data-keskelta]')) naytaLahimmat(kartanKeskelta(), { keskelta: true })
@@ -449,6 +468,7 @@ function naytaLahimmat(p, tiedot, syy) {
     reitit: { pisteet: l.map((a, i) => ({ tyyppi: 'suoja', p: a.p, nimi: `${i + 1}. ${suojanNimi(a.n)}, ${matkana(a.m)}` })) } })
 }
 const omatSuojat = () => naytaLahimmat(oma.p, { tarkkuus: oma.tarkkuus })
+$('#yhteydet').onclick = () => valitse(verkostokohde(kaikki))
 $('#lahinSuoja').onclick = () => { if (!odottaa) haeSijainti(omatSuojat); if (odottaa) ilmoitus('Haetaan sijaintiasi. Salli sijainti, jos puhelin kysyy.') }
 
 // Suodatus ja haku

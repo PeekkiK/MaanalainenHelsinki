@@ -99,3 +99,10 @@ dd ul{padding-left:18px}
 #opasrivit em{font-style:normal;color:var(--himmea);white-space:nowrap}
 #katse{margin-top:6px;color:var(--himmea);font-size:14px}
 .keksitty #opas{top:calc(100px + env(safe-area-inset-top))}
+
+.yhteydet{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.yhteydet button,.yhteydet span{display:flex;align-items:center;gap:8px;text-align:left;background:var(--kallio);border:1px solid var(--reuna);border-radius:10px;min-height:44px;padding:6px 12px;font-weight:600;font-size:15px;flex-wrap:wrap}
+.yhteydet span{border-style:dashed;font-weight:500}
+.yhteydet i{width:10px;height:10px;border-radius:3px;background:var(--v,var(--himmea));flex:none}
+.yhteydet small{color:var(--himmea);font-weight:400;font-size:13px}
+#kortti h3{font-size:16px;margin:16px 0 2px}
