@@ -86,7 +86,7 @@ export function teeKohteet(d) {
     tilanne: ['Vajaakäytöllä', 'Tunneliin voisi liittyä 66 kiinteistöä, mutta vain kuusi on liittynyt. Kaupungin osuus hoitokustannuksista oli 888 900 euroa vuonna 2025. Jatkamista Hakaniemeen selvitettiin vuodesta 2024, mutta kehittämisvaraus raukesi tuloksettomana huhtikuussa 2026.'],
     paasy: 'Läpi saa ajaa vain huoltoliikenne. Muilta läpiajo on kielletty, koska vanhasta itäpäästä puuttuvat poistumistiet. Asiakkaat saavat ajaa tunnelin pysäköintihalleihin, mutta heidän pitää palata samaa reittiä.',
     muoto: 'Suuntaa-antava, yksinkertaistettu viiva OpenStreetMapista. Mukana on vain pääväylä Ruoholahdenkadulta Puutarhakadulle, noin 2,2 kilometriä. Ulosajo Fabianinkadulle on piirretty violettina P-Kluuvin asiakasreittinä. Huoltopihat, sivuhaarat ja muut tilat on jätetty pois.',
-    lahteet: [{ nimi: 'Helsingin Sanomat 2026', url: 'https://www.hs.fi/helsinki/art-2000011948122.html' }, { nimi: 'Yle 3.6.2026', url: 'https://yle.fi/a/74-20227280' }, { nimi: 'Helsingin Sanomat 7.11.2023', url: 'https://www.hs.fi/pkseutu/art-2000009881421.html' }, { nimi: 'Wikipedia', url: 'https://fi.wikipedia.org/wiki/Keskustan_huoltotunneli' }, OSM] })
+    lahteet: [{ nimi: 'Lue juttu ja katso HS:n kartta (4.6.2026, tilaajille)', url: 'https://www.hs.fi/helsinki/art-2000011948122.html' }, { nimi: 'Yle 3.6.2026', url: 'https://yle.fi/a/74-20227280' }, { nimi: 'Helsingin Sanomat 7.11.2023', url: 'https://www.hs.fi/pkseutu/art-2000009881421.html' }, { nimi: 'Wikipedia', url: 'https://fi.wikipedia.org/wiki/Keskustan_huoltotunneli' }, OSM] })
 
   // Muut julkiset tunnelit OpenStreetMapista
   const AUTO = {
