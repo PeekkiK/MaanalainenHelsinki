@@ -347,6 +347,18 @@ for (const t of ['pointerdown', 'pointerup', 'click', 'input', 'keydown', 'keyup
 // Kortti
 const kortti = $('#kortti')
 let paluu = null
+// Tunnelit, joihin pääsee sisään. Huoltotunneliin, suojiin ja teknisiin tiloihin ei pääse.
+const METRO = { kampinmetro: 'Kamppi', rautatientori: 'Rautatientori', yliopisto: 'Helsingin yliopisto' }
+function sisaan(k) {
+  const nappi = (tieto, t) => `<button class="paa" data-${tieto}>${t}</button>`
+  if (k.kavely) return nappi('kavele', 'Kävele tunnelissa')
+  if (METRO[k.id]) return nappi('sisaan', 'Kävele asemalla') + nappi('kyyti', 'Aja metrolla')
+  if (k.id.startsWith('m-')) return nappi('kyyti', 'Aja metrolla')
+  if (k.id === 'kamppi') return nappi('sisaan', 'Kävele käytävillä')
+  if (k.id === 'yhdyskaytava' || (k.linjat && k.ryhma === 'kavely')) return nappi('sisaan', 'Kävele tunnelissa')
+  if (k.linjat && k.ryhma === 'tie' && !k.kaavio) return nappi('sisaan', 'Aja tunnelissa')
+  return k.reitit?.luiskat?.length ? nappi('sisaan', 'Aja tunnelissa') : ''
+}
 function rivi(otsikko, arvo, huom) { return `<div><dt>${otsikko}</dt><dd>${arvo}${huom ? `<small>${huom}</small>` : ''}</dd></div>` }
 function reittirivi(tyyppi, otsikko, l, huom) {
   return rivi(`<i class="reitti" style="--v:${REITTIVARI[tyyppi]}"></i>${otsikko}`, l?.length ? `<ul>${l.map(([t]) => `<li>${t}</li>`).join('')}</ul>` : 'Ei tiedossa', huom ?? (l?.length ? '' : 'Reitille ei löytynyt lähdettä, joten sitä ei ole piirretty.'))
@@ -386,7 +398,7 @@ function valitse(k) {
   const syv = k.piste ? '' : k.syvyys ? rivi('Syvyys', k.syvyys, k.syvyysHuom) : rivi('Syvyys', 'Ei tiedossa', 'Piirretty arvioituun tasoon, suuntaa-antava.')
   kortti.style.setProperty('--v', k.vari)
   kortti.innerHTML = `<header><div><h2>${k.nimi}</h2><p class="kaytto">${k.kaytto}</p></div><button data-sulje>Sulje</button></header>
-    ${k.kavely ? '<button class="paa" data-kavele>Kävele tunnelissa</button>' : ''}
+    ${sisaan(k)}
     <div class="sisus${k.piste || k.pinta ? ' levea' : ''}">${k.piste || k.pinta ? '' : `<div class="mitta" aria-hidden="true"><s></s><b class="${k.syvyysTila === 'lahde' ? '' : 'arvio'}" style="top:${(k.piirto / 50) * 100}%"></b><em>${k.syvyysTila === 'lahde' ? 'lähteestä' : k.syvyysTila === 'puuttuu' ? 'arvio' : 'epävarma'}</em></div>`}
     <dl>${syv}${k.halli ? rivi('Paikkoja', k.halli.kpl, k.halli.huom) : ''}${rivi('Rakennettu tai avattu', k.vuosi ?? 'Ei tiedossa', k.vuosiHuom)}${rivi('Pääseekö sinne', k.paasy)}${k.tilanne ? rivi('Tilanne', ...k.tilanne) : ''}${k.reitit ? reittirivi('ajo', 'Autolla', k.reitit.ajo, k.reitit.ajoHuom) + reittirivi('kavely', 'Kävellen', k.reitit.kavely, k.reitit.kavelyHuom) : ''}${vieressa.length ? naapuririvi(vieressa) : ''}${rivi('Muodon tarkkuus', k.muoto)}</dl></div>${k.suojaohje ? suojaohje : ''}
     <p class="lahteet"><span>Lähteet:</span>${(k.lahteet ?? []).map((l) => `<a href="${l.url}" target="_blank" rel="noopener">${l.nimi}</a>`).join('')}</p>`
@@ -407,6 +419,7 @@ kortti.addEventListener('click', (e) => {
   if (kohde) return valitse(kaikki.find((k) => k.id === kohde))
   if (e.target.closest('[data-sulje]')) { valitse(null); if (paluu) lenna(paluu.t, paluu.p.distanceTo(paluu.t), paluu.p.clone().sub(paluu.t).normalize()); paluu = null }
   if (e.target.closest('[data-kavele]')) tunneliin()
+  const sis = e.target.closest('[data-sisaan],[data-kyyti]'); if (sis) avaaTunneli(valittu, 'kyyti' in sis.dataset ? 'kyyti' : 'sisat', sis)
   if (e.target.closest('[data-keskelta]')) naytaLahimmat(kartanKeskelta(), { keskelta: true })
   if (e.target.closest('[data-lahin]')) $('#lahinSuoja').click()
 })
@@ -546,10 +559,12 @@ function naytaOpas(nyt) {
     if (naytaOpas.h !== h) $('#opasrivit').innerHTML = naytaOpas.h = h
   }
 }
-$('#opasvalinta').onchange = (e) => { kavely?.opastus.valitse(e.target.value); opasAika = 0; e.target.blur() }
+$('#opasvalinta').onchange = (e) => {
+  if (e.target.value.startsWith('osa:')) { e.target.blur(); return astuOsaan(+e.target.value.slice(4)) }
+  kavely?.opastus.valitse(e.target.value); opasAika = 0; e.target.blur() }
 const naytaPaikka = (n) => { if (n !== missa) $('#paikka').textContent = missa = n }
 function aloitaKavely(laji, tee, nimi, tieto) {
-  kavely = kavelyt[laji] ??= tee(); kavely.aloita(); koko()
+  kavely = laji === 'sisalla' ? tee() : kavelyt[laji] ??= tee(); kavely.aloita(); koko()
   kavely.opastus.valitse(null); opasAika = 0; $('#opasvalinta').replaceChildren(new Option('Mihin haluat mennä?', ''), ...kavely.opastus.kohteet.map((n) => new Option(n, n)))
   missa = ''; naytaPaikka(kavely.paikka?.() ?? nimi); $('#paikkatieto').textContent = tieto
   $('#kavelytila').classList.toggle('keksitty', laji === 'keksitty')
@@ -557,14 +572,45 @@ function aloitaKavely(laji, tee, nimi, tieto) {
   lopetaKompassi()
   for (const s of ['#otsikko', '#tyokalut', '#nimet', '#kadunnimet', '#kierto', '#kohdelista', '#oma']) $(s).hidden = true
   $('#elevihje')?.remove(); $('#kavelytila').hidden = false; $('#vihje').hidden = false
+  $('#opas').style.top = `${Math.max(84, $('.ylapalkki').offsetHeight - 6)}px`
 }
 const tunneliin = () => aloitaKavely('tunneli', () => teeKavely(data), 'Asematunneli', 'Reitit OpenStreetMapista. Leveys ja ulkonäkö suuntaa-antavia.')
 $('#lopeta').onclick = () => {
-  const tunneli = kavely === kavelyt.tunneli
+  const tunneli = kavely === kavelyt.tunneli, sisalla = sisa && kavely === sisa.nyt ? sisa : null
   kavely.tila.eteen = kavely.tila.kaanto = 0; kavely = null; ohjain.enabled = true; likainen = 5
   for (const s of ['#tyokalut', '#nimet', '#kadunnimet', '#kierto', '#oma']) $(s).hidden = false
   $('#kavelytila').hidden = true
-  if (tunneli) valitse(kohteet.find((k) => k.kavely)); else for (const s of ['#otsikko', '#kohdelista']) $(s).hidden = false
+  if (sisalla) { sisalla.havita(sisalla.nyt); sisa = null; valitse(sisalla.kohde) } else if (tunneli) valitse(kohteet.find((k) => k.kavely)); else for (const s of ['#otsikko', '#kohdelista']) $(s).hidden = false
+}
+// Muut tunnelit ladataan vasta, kun niihin mennään. Kerrallaan muistissa on yksi.
+let sisa = null
+const haut = {}
+const hae = (n) => haut[n] ??= fetch(`/data/${n}.json`).then((v) => { if (!v.ok) throw new Error(v.status); return v.json() }).catch((e) => { delete haut[n]; throw e })
+async function avaaTunneli(k, mita, nappi) {
+  const t = nappi.textContent; nappi.disabled = true; nappi.textContent = 'Avataan…'
+  try {
+    const [m, d] = await Promise.all([import('./tunnelissa.js'), hae(mita)])
+    if (valittu !== k || kavely) return
+    if (mita === 'kyyti') {
+      const asema = k.id.startsWith('m-') ? k.id.slice(2) : METRO[k.id], l = d.filter((x) => x.a.some((a) => a[1] === asema))
+      sisa = { kohde: k, havita: m.havita, osat: l, nimi: (o) => `Pääteasema ${o.n}`, tee: (o) => m.teeKyyti(o, asema), tieto: 'Linja OpenStreetMapista, ulkonäkö suuntaa-antava.' }
+    } else {
+      const s = d[k.id], tie = s.l === 'ajo' && k.ryhma === 'tie'
+      sisa = { kohde: k, havita: m.havita, osat: s.o, nimi: (o) => o.k.slice(0, 2).map((x) => x[1]).join(' ja '), tee: (o) => m.teeTunneli(o, tie ? 'tie' : s.l === 'ajo' ? 'ramppi' : 'kavely'),
+        tieto: `${k.sisahuom ?? ''}Linja OpenStreetMapista, ulkonäkö ja kyltit suuntaa-antavia.` }
+    }
+    astuOsaan(0)
+  } catch (e) { console.error(e); nappi.textContent = 'Ei onnistunut. Yritä uudelleen'; nappi.disabled = false; return }
+  nappi.textContent = t; nappi.disabled = false
+}
+function astuOsaan(i) {
+  const s = sisa, vanha = s.nyt
+  aloitaKavely('sisalla', () => (s.nyt = s.tee(s.osat[i])), s.kohde.nimi, s.tieto)
+  if (vanha) s.havita(vanha)
+  if (s.osat.length < 2) return
+  const g = document.createElement('optgroup'); g.label = 'Siirry toiseen osaan'
+  s.osat.forEach((o, j) => { if (j !== i) g.append(new Option(s.nimi(o), `osa:${j}`)) })
+  $('#opasvalinta').append(g)
 }
 $('#avaaKeksitty').onclick = () => { if (valittu) kortti.querySelector('[data-sulje]').click(); $('#keksitty').showModal() }
 $('#astu').onclick = async () => {

@@ -5,7 +5,7 @@ import { teeOpastus } from './opastus.js'
 
 const KORKEUS = 3.2, SILMA = 1.65
 
-function kuvio(l, k, piirra, rx, ry) {
+export function kuvio(l, k, piirra, rx, ry) {
   const c = document.createElement('canvas'); c.width = l; c.height = k
   piirra(c.getContext('2d'))
   const t = new THREE.CanvasTexture(c)
@@ -17,7 +17,7 @@ export function kyltti(teksti, ala) {
   const c = document.createElement('canvas'); c.width = 512; c.height = 128
   const x = c.getContext('2d')
   x.fillStyle = '#ffd166'; x.beginPath(); x.roundRect(0, 0, 512, 128, 20); x.fill()
-  x.fillStyle = '#1b1503'; x.font = `700 ${ala ? 54 : 62}px "Archivo Variable",sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(teksti, 256, ala ? 44 : 68)
+  x.fillStyle = '#1b1503'; x.font = `700 ${ala ? 54 : 62}px "Archivo Variable",sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(teksti, 256, ala ? 44 : 68, 480)
   if (ala) { x.font = '600 40px "Archivo Variable",sans-serif'; x.fillText(ala, 256, 96) }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, fog: false }))

@@ -76,7 +76,7 @@ export function teeKohteet(d) {
   }
   for (const [id, [nimi, tie, vuosi, piirto, paasy, l, huom]] of Object.entries(tiet)) {
     const c = d.tietunnelit[id].flatMap((v) => { const r = []; for (let i = 0; i < v.length; i += 3) r.push(v[i], v[i + 1]); return r })
-    lisaa('tie', { id: 't-' + id, nimi, lyhyt: nimi, kaytto: `Autotunneli, ${tie}`, vuosi, vuosiHuom: huom, p: keski(c), linjat: d.tietunnelit[id], piirto, paasy, muoto: 'Linjaus on OpenStreetMapista. Leveys ja syvyys ovat suuntaa-antavia.', lahteet: [...l, OSM] })
+    lisaa('tie', { id: 't-' + id, nimi, lyhyt: nimi, kaytto: `Autotunneli, ${tie}`, sisahuom: id === 'vuosaari' ? 'Tunneli on nyt suljettu. ' : '', vuosi, vuosiHuom: huom, p: keski(c), linjat: d.tietunnelit[id], piirto, paasy, muoto: 'Linjaus on OpenStreetMapista. Leveys ja syvyys ovat suuntaa-antavia.', lahteet: [...l, OSM] })
   }
 
   // Keskustan huoltotunnelista vain pääväylä yhtenä kaavamaisena viivana. Ei haaroja, pihoja, yhteyksiä eikä syvyyttä.
@@ -94,7 +94,7 @@ export function teeKohteet(d) {
     'Eliel Saarisen tie': ['Autolla vain joukkoliikenne ja taksit. Jalan ja pyörällä pääsee tunnelin pohjoispuolen väylää.', { nimi: 'Helsingin kaupunki', url: 'https://paatokset.hel.fi/fi/asia/hel-2021-012941/a18f601e-3964-48ba-8e30-96031ea4df50' }],
   }
   const kolmoset = (l) => l.flatMap((v) => { const r = []; for (let i = 0; i < v.length; i += 3) r.push(v[i], v[i + 1]); return r })
-  for (const { n, v } of tunnelit.auto) lisaa('tie', { id: 't-' + n, nimi: `Katutunneli, ${n}`, lyhyt: n, kaytto: `Katu maan tai rakennusten alla`, p: keski(kolmoset(v)), linjat: v, piirto: 6, paasy: AUTO[n][0],
+  for (const { n, v } of tunnelit.auto) lisaa('tie', { id: 't-' + n, nimi: `Katutunneli, ${n}`, lyhyt: n, kaytto: `Katu maan tai rakennusten alla`, sisahuom: n === 'Eliel Saarisen tie' ? 'Autolla vain bussit ja taksit. ' : '', p: keski(kolmoset(v)), linjat: v, piirto: 6, paasy: AUTO[n][0],
     muoto: 'Linjaus on OpenStreetMapista. Leveys ja syvyys ovat suuntaa-antavia.', lahteet: [...AUTO[n].slice(1), OSM] })
   tunnelit.jalka.forEach((t, i) => {
     t.k = t.k.replace(/^Suomenlinna [A-Z]$/, 'Suomenlinna')
@@ -115,7 +115,7 @@ export function teeKohteet(d) {
   for (const [n, p] of Object.entries(d.pysakointi)) {
     const reitit = hallinReitit(n), h = hallit[n], halli = h && { ...h, kaavio: n !== 'P-CityForum', huom: HALLIHUOM[n] ?? 'Luku on ylläpitäjän sivulta.' }
     lisaa('pysakointi', {
-      id: 'p-' + n, nimi: NIMET[n] ?? n, lyhyt: NIMET[n] ?? n, kaytto: 'Pysäköintihalli', p, reitit, halli,
+      id: 'p-' + n, nimi: NIMET[n] ?? n, lyhyt: NIMET[n] ?? n, kaytto: 'Pysäköintihalli', p, reitit, halli, sisahuom: reitit.katko ? 'Viimeiset 170 m puuttuvat. ' : '',
       paasy: reitit.paasy ?? 'Kyllä, asiakkaille. Tarkista hinta ja aukiolo ylläpitäjältä.',
       muoto: hallinMuoto(halli) + (reitit.luiskat.length ? ' Ajoluiskan linja on OpenStreetMapista, mutta sen syvyys ja leveys ovat suuntaa-antavia.' : '') + (reitit.katko ? ' Katkoviivan linja on arvio.' : ''), lahteet: [...reitit.l, OSM, KARTTA],
     })

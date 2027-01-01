@@ -3,9 +3,21 @@
 import * as THREE from 'three'
 
 const RUUTU = 0.75, NAAPURIT = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]
-const ILMANSUUNNAT = ['pohjoiseen', 'koilliseen', 'itään', 'kaakkoon', 'etelään', 'lounaaseen', 'länteen', 'luoteeseen']
-const SUUNNAT = [['↑', 'Edessä'], ['→', 'Oikealla'], ['↓', 'Takana'], ['←', 'Vasemmalla']]
+export const ILMANSUUNNAT = ['pohjoiseen', 'koilliseen', 'itään', 'kaakkoon', 'etelään', 'lounaaseen', 'länteen', 'luoteeseen']
+export const SUUNNAT = [['↑', 'Edessä'], ['→', 'Oikealla'], ['↓', 'Takana'], ['←', 'Vasemmalla']]
 export const metrit = (m) => `${m < 20 ? Math.round(m) : Math.round(m / 5) * 5} m`
+
+const nuolimuoto = () => new THREE.ShapeGeometry(new THREE.Shape([[0, 0.5], [0.42, -0.2], [0.42, -0.5], [0, 0], [-0.42, -0.5], [-0.42, -0.2]].map((p) => new THREE.Vector2(...p)))).rotateX(-Math.PI / 2)
+// Reittinuolet lattialla.
+export function teeNuolet(kohtaus) {
+  const m = new THREE.InstancedMesh(nuolimuoto(), new THREE.MeshBasicMaterial({ color: '#ffd166', fog: false, side: THREE.DoubleSide, depthWrite: false, transparent: true, opacity: 0.95 }), 26), o = new THREE.Object3D()
+  m.count = 0; m.frustumCulled = false; m.renderOrder = 3; kohtaus.add(m); o.rotation.order = 'YXZ'
+  return {
+    nollaa() { m.count = 0 },
+    lisaa(a, b) { o.position.set(a[0], a[1] + 0.1, a[2]); const l = Math.hypot(b[0] - a[0], b[2] - a[2]); if (l < 0.1) return; o.rotation.set(Math.atan2(b[1] - a[1], l), Math.atan2(a[0] - b[0], a[2] - b[2]), 0); o.updateMatrix(); m.setMatrixAt(m.count++, o.matrix) },
+    valmis() { m.instanceMatrix.needsUpdate = true },
+  }
+}
 
 // kohteet: [{ nimi, x, z }], rajat: [x0, z0, x1, z1]
 export function teeOpastus({ kohtaus, kamera, vapaa, rajat, kohteet, ilmansuunta }) {
@@ -49,8 +61,7 @@ export function teeOpastus({ kohtaus, kamera, vapaa, rajat, kohteet, ilmansuunta
   const lista = kohteet.map((k) => ({ ...k, i: lahin(k.x, k.z, 14) })).filter((k) => k.i >= 0).map((k) => ({ ...k, ...kentta(k.i) }))
 
   // Valitun kohteen reitti näkyy nuolina lattialla.
-  const muoto = new THREE.Shape([[0, 0.5], [0.42, -0.2], [0.42, -0.5], [0, 0], [-0.42, -0.5], [-0.42, -0.2]].map((p) => new THREE.Vector2(...p)))
-  const nuolet = new THREE.InstancedMesh(new THREE.ShapeGeometry(muoto).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffd166', fog: false, side: THREE.DoubleSide, depthWrite: false, transparent: true, opacity: 0.95 }), 26)
+  const nuolet = new THREE.InstancedMesh(nuolimuoto(), new THREE.MeshBasicMaterial({ color: '#ffd166', fog: false, side: THREE.DoubleSide, depthWrite: false, transparent: true, opacity: 0.95 }), 26)
   nuolet.count = 0; nuolet.frustumCulled = false; nuolet.renderOrder = 3; kohtaus.add(nuolet)
 
   let valittu = null

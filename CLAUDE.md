@@ -49,4 +49,6 @@ vaikka yksittäiset lähteet olisivat julkisia.
   (`tools/kokoa_hallit.py`). Kortti kertoo, kumpi on kyseessä. Hallin muodon yhteydessä ei mainita väestönsuojakäyttöä.
 - Keskustan verkosto (omistajan pyyntö 1.1.2027) koostuu yleisölle avoimista tiloista: `src/verkosto.js`. Yhteys vain, jos lähde vahvistaa sen.
   Pohjat ovat maanpäällisten talojen pohjia (`tools/kokoa_verkosto.py`), ei mitattuja kellarikerroksia.
+- Tunneleihin pääsee sisään (omistajan pyyntö 1.1.2027): `src/tunnelissa.js`, aineisto `tools/kokoa_sisat.py`. Kävelytunnelit jalan, autotunnelit ja hallien
+  asiakasväylät ajaen, metrorata vain kyydissä. Ei sisänäkymää keskustan huoltotunnelin pääväylään (`t-huolto`), väestönsuojiin eikä teknisiin tiloihin.
 - Yleisölle avoimet tilat ja yleiset väestönsuojat pisteinä ovat mukana.
